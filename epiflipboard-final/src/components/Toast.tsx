@@ -1,0 +1,1 @@
+export default function Toast({text,onClose}:{text:string,onClose:()=>void}){ return (<div className="fixed bottom-5 left-1/2 -translate-x-1/2 bg-red-600 text-white px-4 py-2 rounded-xl shadow-soft"><div className="flex items-center gap-3"><span>⚠️ {text}</span><button onClick={onClose} className="underline">OK</button></div></div>) }

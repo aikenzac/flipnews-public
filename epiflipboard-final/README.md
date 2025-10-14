@@ -1,0 +1,1 @@
+# EpiFlipboard — Flipboard-like (frontend only)\nUI magazine, framer-motion, dark/light, recherche, RSS + images + social, favoris.\n\n## Lancer\n```bash\nnpm i\nnpm run dev\n# http://localhost:5173\n```\n
