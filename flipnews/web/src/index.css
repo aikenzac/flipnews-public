@@ -1,0 +1,257 @@
+:root {
+  --bg: #f3f4f6;
+  --bg-card: #ffffff;
+  --bg-header: #ffffff;
+  --text: #111827;
+  --text-muted: #6b7280;
+  --primary: #111827;
+  --primary-contrast: #ffffff;
+  --border: #e5e7eb;
+}
+
+/* Thème sombre */
+:root[data-theme="dark"] {
+  --bg: #0f172a;
+  --bg-card: #1f2937;
+  --bg-header: #020617;
+  --text: #e5e7eb;
+  --text-muted: #9ca3af;
+  --primary: #f97316;
+  --primary-contrast: #0f172a;
+  --border: #374151;
+}
+
+/* Thème pastel */
+:root[data-theme="pastel"] {
+  --bg: #fdf2ff;
+  --bg-card: #ffffff;
+  --bg-header: #fce7f3;
+  --text: #1f2933;
+  --text-muted: #6b7280;
+  --primary: #ec4899;
+  --primary-contrast: #ffffff;
+  --border: #f9a8d4;
+}
+
+/* Thème rétro */
+:root[data-theme="retro"] {
+  --bg: #fff7e6;
+  --bg-card: #fffaf0;
+  --bg-header: #facc15;
+  --text: #1f1300;
+  --text-muted: #6b4f1d;
+  --primary: #b91c1c;
+  --primary-contrast: #fff7e6;
+  --border: #fbbf24;
+}
+
+/* Thème années 80 */
+:root[data-theme="eighty"] {
+  --bg: #050816;
+  --bg-card: #0f172a;
+  --bg-header: #0f172a;
+  --text: #e5e7eb;
+  --text-muted: #9ca3af;
+  --primary: #ec4899;
+  --primary-contrast: #050816;
+  --border: #4b5563;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+    sans-serif;
+  background: var(--bg);
+  color: var(--text);
+}
+
+.app {
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+  padding: 1rem;
+}
+
+.app-inner {
+  width: 100%;
+  max-width: 1200px;
+}
+
+.app-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--bg-header);
+  padding: 0.75rem 1rem;
+  border-radius: 0.75rem;
+  margin-bottom: 1rem;
+  border: 1px solid var(--border);
+}
+
+.app-title {
+  font-size: 1.35rem;
+  font-weight: 700;
+}
+
+.header-right {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+/* Tabs */
+.app-tabs {
+  display: flex;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.app-tab {
+  padding: 0.3rem 0.7rem;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.app-tab--active {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: var(--primary-contrast);
+}
+
+/* News */
+.news-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  align-items: center;
+  margin-bottom: 1rem;
+  font-size: 0.85rem;
+}
+
+.news-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 1rem;
+}
+
+.news-card {
+  background: var(--bg-card);
+  border-radius: 0.75rem;
+  border: 1px solid var(--border);
+  padding: 0.75rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.news-card img {
+  width: 100%;
+  border-radius: 0.75rem;
+  object-fit: cover;
+  max-height: 180px;
+}
+
+.news-card h3 {
+  margin: 0;
+  font-size: 0.95rem;
+}
+
+.news-card p {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.news-meta {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.news-card a {
+  font-size: 0.8rem;
+  margin-top: auto;
+  color: var(--primary);
+  text-decoration: none;
+}
+
+.news-card a:hover {
+  text-decoration: underline;
+}
+
+/* Profil */
+.profile-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.85rem;
+}
+
+.profile-avatar {
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  background: var(--primary);
+  color: var(--primary-contrast);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.8rem;
+}
+
+/* Form & inputs */
+input,
+select,
+button {
+  font-family: inherit;
+}
+
+input,
+select {
+  border-radius: 0.4rem;
+  border: 1px solid var(--border);
+  padding: 0.35rem 0.5rem;
+}
+
+button {
+  border-radius: 0.4rem;
+  border: 1px solid var(--primary);
+  background: var(--primary);
+  color: var(--primary-contrast);
+  padding: 0.35rem 0.8rem;
+  cursor: pointer;
+  font-size: 0.8rem;
+}
+
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+button.secondary {
+  border-color: var(--border);
+  background: transparent;
+  color: var(--text);
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .app {
+    padding: 0.5rem;
+  }
+
+  .app-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.5rem;
+  }
+}
