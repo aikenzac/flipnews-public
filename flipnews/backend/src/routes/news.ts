@@ -3,27 +3,65 @@ import Parser from "rss-parser";
 import { NewsArticle } from "../types/news";
 import { getSources } from "../store/sourcesStore";
 
+// on utilise require pour éviter les soucis de types/config TS
+// eslint-disable-next-line @typescript-eslint/no-var-requires
+const fetch = require("node-fetch") as any;
+// eslint-disable-next-line @typescript-eslint/no-var-requires
+const cheerio = require("cheerio") as any;
+
 const router = Router();
 const parser = new Parser<any>();
 
 let userArticles: NewsArticle[] = [];
 
-// Fallbacks par source
+// Fallbacks par source si rien n'est trouvable
 const imageFallbacks: Record<string, string> = {
-  "Le Monde": "https://images.pexels.com/photos/1558691/pexels-photo-1558691.jpeg",
-  "20 Minutes": "https://images.pexels.com/photos/261949/pexels-photo-261949.jpeg",
-  "Les Échos": "https://images.pexels.com/photos/210607/pexels-photo-210607.jpeg",
+  "Le Monde": "https://images.pexels.com/photos/261949/pexels-photo-261949.jpeg",
+  "20 Minutes": "https://images.pexels.com/photos/210607/pexels-photo-210607.jpeg",
+  "Les Échos": "https://images.pexels.com/photos/3184465/pexels-photo-3184465.jpeg",
   "Le Figaro": "https://images.pexels.com/photos/3184465/pexels-photo-3184465.jpeg",
-  Default: "https://images.pexels.com/photos/261949/pexels-photo-261949.jpeg"
+  Default: "https://images.pexels.com/photos/1558691/pexels-photo-1558691.jpeg"
 };
 
 function getFallbackImage(sourceName: string): string {
-  return (
-    imageFallbacks[sourceName] ||
-    imageFallbacks.Default
-  );
+  return imageFallbacks[sourceName] || imageFallbacks.Default;
 }
 
+// Essaie de récupérer og:image / twitter:image depuis la page de l'article
+async function fetchOgImage(articleUrl: string): Promise<string | null> {
+  try {
+    const res = await fetch(articleUrl, {
+      headers: {
+        "User-Agent": "FlipNewsStudent/1.0 (Epitech project)",
+        "Accept-Language": "fr-FR,fr;q=0.9"
+      }
+    });
+
+    if (!res.ok) {
+      console.warn("OG image: HTTP", res.status, "pour", articleUrl);
+      return null;
+    }
+
+    const html = await res.text();
+    const $ = cheerio.load(html);
+
+    const ogImage =
+      $('meta[property="og:image"]').attr("content") ||
+      $('meta[name="twitter:image"]').attr("content");
+
+    if (!ogImage) return null;
+
+    // URL absolue propre
+    return ogImage.startsWith("http")
+      ? ogImage
+      : null;
+  } catch (err: any) {
+    console.warn("Erreur fetchOgImage pour", articleUrl, ":", err.message || err);
+    return null;
+  }
+}
+
+// Récupère les articles d'un flux RSS + enrichit avec og:image si besoin
 async function fetchFeed(
   name: string,
   url: string
@@ -31,38 +69,53 @@ async function fetchFeed(
   try {
     const feed = await parser.parseURL(url);
 
-    return (feed.items || []).map((item: any) => {
-      const published =
-        item.isoDate ||
-        item.pubDate ||
-        new Date().toISOString();
+    const items: any[] = (feed.items || []).slice(0, 20); // on limite pour pas spammer les sites
 
-      const description =
-        item.contentSnippet ||
-        item.summary ||
-        null;
+    const articles = await Promise.all(
+      items.map(async (item: any) => {
+        const published =
+          item.isoDate ||
+          item.pubDate ||
+          new Date().toISOString();
 
-      let image: string | null =
-        (item.enclosure && item.enclosure.url) ||
-        null;
+        const description =
+          item.contentSnippet ||
+          item.summary ||
+          null;
 
-      if (!image && item["media:content"] && item["media:content"]["$"]?.url) {
-        image = item["media:content"]["$"].url;
-      }
+        const link: string = item.link || url;
 
-      if (!image) {
-        image = getFallbackImage(name);
-      }
+        let image: string | null =
+          (item.enclosure && item.enclosure.url) ||
+          null;
 
-      return {
-        title: item.title || "Sans titre",
-        description,
-        url: item.link || url,
-        urlToImage: image,
-        source: name,
-        publishedAt: published
-      } as NewsArticle;
-    });
+        // certains flux mettent l'image dans media:content
+        if (!image && item["media:content"] && item["media:content"]["$"]?.url) {
+          image = item["media:content"]["$"].url;
+        }
+
+        // si toujours rien -> on va chercher og:image sur la page
+        if (!image && link) {
+          image = await fetchOgImage(link);
+        }
+
+        // si on n'a VRAIMENT rien -> fallback
+        if (!image) {
+          image = getFallbackImage(name);
+        }
+
+        return {
+          title: item.title || "Sans titre",
+          description,
+          url: link,
+          urlToImage: image,
+          source: name,
+          publishedAt: published
+        } as NewsArticle;
+      })
+    );
+
+    return articles;
   } catch (err: any) {
     console.error(
       `Erreur RSS pour ${name} (${url}) :`,
@@ -87,8 +140,10 @@ router.get("/", async (req, res) => {
 
     let articles: NewsArticle[] = results.flat();
 
+    // articles ajoutés manuellement par l'utilisateur
     articles = [...articles, ...userArticles];
 
+    // recherche plein texte simple
     if (q) {
       articles = articles.filter((a) => {
         const title = a.title.toLowerCase();
@@ -102,6 +157,7 @@ router.get("/", async (req, res) => {
       });
     }
 
+    // tri par date desc
     articles.sort((a, b) => {
       const da = new Date(a.publishedAt).getTime();
       const db = new Date(b.publishedAt).getTime();

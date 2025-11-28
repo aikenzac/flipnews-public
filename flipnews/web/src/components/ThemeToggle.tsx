@@ -1,13 +1,14 @@
 import { useEffect, useState } from "react";
 
-type ThemeId = "light" | "dark" | "pastel" | "retro" | "eighty";
+type ThemeId = "light" | "dark" | "pastel" | "retro" | "eighty" | "modern";
 
 const THEMES: { id: ThemeId; label: string }[] = [
   { id: "light", label: "Clair" },
   { id: "dark", label: "Sombre" },
   { id: "pastel", label: "Pastel" },
   { id: "retro", label: "Rétro" },
-  { id: "eighty", label: "Années 80" }
+  { id: "eighty", label: "Années 80" },
+  { id: "modern", label: "Moderne" }
 ];
 
 function applyTheme(theme: ThemeId) {

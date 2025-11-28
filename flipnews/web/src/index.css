@@ -7,54 +7,72 @@
   --primary: #111827;
   --primary-contrast: #ffffff;
   --border: #e5e7eb;
+  --shadow-soft: 0 10px 25px rgba(15, 23, 42, 0.08);
 }
 
 /* Thème sombre */
 :root[data-theme="dark"] {
-  --bg: #0f172a;
-  --bg-card: #1f2937;
+  --bg: #020617;
+  --bg-card: #0f172a;
   --bg-header: #020617;
   --text: #e5e7eb;
   --text-muted: #9ca3af;
   --primary: #f97316;
-  --primary-contrast: #0f172a;
-  --border: #374151;
+  --primary-contrast: #020617;
+  --border: #1f2937;
+  --shadow-soft: 0 10px 25px rgba(0, 0, 0, 0.4);
 }
 
-/* Thème pastel */
+/* Thème pastel (rose / mauve) */
 :root[data-theme="pastel"] {
   --bg: #fdf2ff;
   --bg-card: #ffffff;
   --bg-header: #fce7f3;
-  --text: #1f2933;
+  --text: #1f2937;
   --text-muted: #6b7280;
   --primary: #ec4899;
   --primary-contrast: #ffffff;
   --border: #f9a8d4;
+  --shadow-soft: 0 14px 30px rgba(236, 72, 153, 0.12);
 }
 
-/* Thème rétro */
+/* Thème rétro (paper / sépia) */
 :root[data-theme="retro"] {
-  --bg: #fff7e6;
-  --bg-card: #fffaf0;
+  --bg: #fff7e0;
+  --bg-card: #fff3c4;
   --bg-header: #facc15;
   --text: #1f1300;
   --text-muted: #6b4f1d;
   --primary: #b91c1c;
-  --primary-contrast: #fff7e6;
+  --primary-contrast: #fff7e0;
   --border: #fbbf24;
+  --shadow-soft: 0 12px 26px rgba(146, 64, 14, 0.25);
 }
 
-/* Thème années 80 */
+/* Thème années 80 (néon violet / bleu) */
 :root[data-theme="eighty"] {
-  --bg: #050816;
-  --bg-card: #0f172a;
-  --bg-header: #0f172a;
-  --text: #e5e7eb;
+  --bg: radial-gradient(circle at top left, #f97316 0, #0f172a 40%, #020617 100%);
+  --bg-card: rgba(15, 23, 42, 0.9);
+  --bg-header: rgba(15, 23, 42, 0.95);
+  --text: #f9fafb;
   --text-muted: #9ca3af;
-  --primary: #ec4899;
-  --primary-contrast: #050816;
-  --border: #4b5563;
+  --primary: #22d3ee;
+  --primary-contrast: #020617;
+  --border: rgba(56, 189, 248, 0.6);
+  --shadow-soft: 0 0 25px rgba(56, 189, 248, 0.45);
+}
+
+/* Thème moderne (glass / bleu/gris) */
+:root[data-theme="modern"] {
+  --bg: linear-gradient(135deg, #e5e7eb, #f9fafb);
+  --bg-card: rgba(255, 255, 255, 0.85);
+  --bg-header: rgba(15, 23, 42, 0.92);
+  --text: #111827;
+  --text-muted: #6b7280;
+  --primary: #2563eb;
+  --primary-contrast: #f9fafb;
+  --border: rgba(148, 163, 184, 0.7);
+  --shadow-soft: 0 20px 40px rgba(15, 23, 42, 0.22);
 }
 
 *,
@@ -70,6 +88,8 @@ body {
   background: var(--bg);
   color: var(--text);
 }
+
+/* Layout général */
 
 .app {
   min-height: 100vh;
@@ -89,14 +109,17 @@ body {
   justify-content: space-between;
   background: var(--bg-header);
   padding: 0.75rem 1rem;
-  border-radius: 0.75rem;
+  border-radius: 0.9rem;
   margin-bottom: 1rem;
   border: 1px solid var(--border);
+  box-shadow: var(--shadow-soft);
+  backdrop-filter: blur(14px);
 }
 
 .app-title {
-  font-size: 1.35rem;
-  font-weight: 700;
+  font-size: 1.5rem;
+  font-weight: 800;
+  letter-spacing: 0.03em;
 }
 
 .header-right {
@@ -106,6 +129,7 @@ body {
 }
 
 /* Tabs */
+
 .app-tabs {
   display: flex;
   gap: 0.5rem;
@@ -113,7 +137,7 @@ body {
 }
 
 .app-tab {
-  padding: 0.3rem 0.7rem;
+  padding: 0.35rem 0.9rem;
   border-radius: 999px;
   font-size: 0.85rem;
   border: 1px solid var(--border);
@@ -129,6 +153,7 @@ body {
 }
 
 /* News */
+
 .news-toolbar {
   display: flex;
   flex-wrap: wrap;
@@ -146,19 +171,21 @@ body {
 
 .news-card {
   background: var(--bg-card);
-  border-radius: 0.75rem;
+  border-radius: 1rem;
   border: 1px solid var(--border);
   padding: 0.75rem;
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
+  box-shadow: var(--shadow-soft);
+  backdrop-filter: blur(12px);
 }
 
 .news-card img {
   width: 100%;
-  border-radius: 0.75rem;
+  border-radius: 0.9rem;
   object-fit: cover;
-  max-height: 180px;
+  max-height: 190px;
 }
 
 .news-card h3 {
@@ -189,6 +216,7 @@ body {
 }
 
 /* Profil */
+
 .profile-bar {
   display: flex;
   align-items: center;
@@ -209,6 +237,7 @@ body {
 }
 
 /* Form & inputs */
+
 input,
 select,
 button {
@@ -217,13 +246,14 @@ button {
 
 input,
 select {
-  border-radius: 0.4rem;
+  border-radius: 0.5rem;
   border: 1px solid var(--border);
   padding: 0.35rem 0.5rem;
+  background: rgba(255, 255, 255, 0.9);
 }
 
 button {
-  border-radius: 0.4rem;
+  border-radius: 0.5rem;
   border: 1px solid var(--primary);
   background: var(--primary);
   color: var(--primary-contrast);
@@ -244,6 +274,7 @@ button.secondary {
 }
 
 /* Responsive */
+
 @media (max-width: 768px) {
   .app {
     padding: 0.5rem;
