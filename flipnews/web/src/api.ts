@@ -13,7 +13,7 @@ export async function register(
   email: string,
   password: string
 ): Promise<AuthResponse> {
-  const r = await fetch(`${API}/api/auth/register`, {
+  const r = await fetch(API + "/api/auth/register", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ name, email, password })
@@ -25,7 +25,7 @@ export async function login(
   email: string,
   password: string
 ): Promise<AuthResponse> {
-  const r = await fetch(`${API}/api/auth/login`, {
+  const r = await fetch(API + "/api/auth/login", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ email, password })
@@ -33,22 +33,62 @@ export async function login(
   return r.json();
 }
 
-export async function updateAvatar(
-  email: string,
-  avatarUrl: string
+// Update profil (nom, email, mot de passe)
+export async function updateProfile(
+  id: string,
+  payload: {
+    name?: string;
+    email?: string;
+    currentPassword?: string;
+    newPassword?: string;
+  }
 ): Promise<{ user?: User; message?: string }> {
-  const r = await fetch(`${API}/api/auth/avatar`, {
-    method: "POST",
+  const r = await fetch(API + "/api/auth/profile/" + id, {
+    method: "PUT",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ email, avatarUrl })
+    body: JSON.stringify(payload)
   });
   return r.json();
 }
 
+// Suppression de compte
+export async function deleteAccount(
+  id: string
+): Promise<{ message?: string }> {
+  const r = await fetch(API + "/api/auth/" + id, {
+    method: "DELETE"
+  });
+  if (!r.ok && r.status !== 204) {
+    try {
+      return await r.json();
+    } catch {
+      return { message: "Erreur lors de la suppression du compte" };
+    }
+  }
+  return {};
+}
+
+// Upload avatar (fichier)
+export async function uploadAvatar(
+  id: string,
+  file: File
+): Promise<{ user?: User; message?: string }> {
+  const form = new FormData();
+  form.append("avatar", file);
+
+  const r = await fetch(API + "/api/auth/avatar/upload/" + id, {
+    method: "POST",
+    body: form
+  });
+  return r.json();
+}
+
+// NEWS
+
 export async function searchNews(
-  q: string = "",
-  page: number = 1,
-  limit: number = 12
+  q: string,
+  page: number,
+  limit: number
 ): Promise<{
   articles: any[];
   total: number;
@@ -60,7 +100,7 @@ export async function searchNews(
   params.set("page", String(page));
   params.set("limit", String(limit));
 
-  const r = await fetch(`${API}/api/news?${params.toString()}`);
+  const r = await fetch(API + "/api/news?" + params.toString());
   return r.json();
 }
 
@@ -71,7 +111,7 @@ export async function addNews(article: {
   urlToImage?: string;
   source?: string;
 }) {
-  const r = await fetch(`${API}/api/news`, {
+  const r = await fetch(API + "/api/news", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(article)
@@ -79,10 +119,10 @@ export async function addNews(article: {
   return r.json();
 }
 
-// SOURCES API
+// SOURCES
 
 export async function getSources(): Promise<{ sources: any[] }> {
-  const r = await fetch(`${API}/api/sources`);
+  const r = await fetch(API + "/api/sources");
   return r.json();
 }
 
@@ -91,7 +131,7 @@ export async function createSource(input: {
   rssUrl: string;
   enabled?: boolean;
 }): Promise<{ source: any; message?: string }> {
-  const r = await fetch(`${API}/api/sources`, {
+  const r = await fetch(API + "/api/sources", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(input)
@@ -103,7 +143,7 @@ export async function updateSourceApi(
   id: string,
   changes: { name?: string; rssUrl?: string; enabled?: boolean }
 ): Promise<{ source?: any; message?: string }> {
-  const r = await fetch(`${API}/api/sources/${id}`, {
+  const r = await fetch(API + "/api/sources/" + id, {
     method: "PUT",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(changes)
@@ -112,7 +152,7 @@ export async function updateSourceApi(
 }
 
 export async function deleteSourceApi(id: string): Promise<void> {
-  await fetch(`${API}/api/sources/${id}`, {
+  await fetch(API + "/api/sources/" + id, {
     method: "DELETE"
   });
 }
