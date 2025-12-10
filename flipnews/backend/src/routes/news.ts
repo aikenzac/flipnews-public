@@ -1,216 +1,216 @@
 import { Router } from "express";
 import Parser from "rss-parser";
-import { NewsArticle } from "../types/news";
-import { getSources } from "../store/sourcesStore";
-
-// on utilise require pour éviter les soucis de types/config TS
-// eslint-disable-next-line @typescript-eslint/no-var-requires
-const fetch = require("node-fetch") as any;
-// eslint-disable-next-line @typescript-eslint/no-var-requires
-const cheerio = require("cheerio") as any;
+import { prisma } from "../db";
+import { filterArticles } from "../services/newsFilter";
 
 const router = Router();
-const parser = new Parser<any>();
-
-let userArticles: NewsArticle[] = [];
-
-// Fallbacks par source si rien n'est trouvable
-const imageFallbacks: Record<string, string> = {
-  "Le Monde": "https://images.pexels.com/photos/261949/pexels-photo-261949.jpeg",
-  "20 Minutes": "https://images.pexels.com/photos/210607/pexels-photo-210607.jpeg",
-  "Les Échos": "https://images.pexels.com/photos/3184465/pexels-photo-3184465.jpeg",
-  "Le Figaro": "https://images.pexels.com/photos/3184465/pexels-photo-3184465.jpeg",
-  Default: "https://images.pexels.com/photos/1558691/pexels-photo-1558691.jpeg"
-};
-
-function getFallbackImage(sourceName: string): string {
-  return imageFallbacks[sourceName] || imageFallbacks.Default;
-}
-
-// Essaie de récupérer og:image / twitter:image depuis la page de l'article
-async function fetchOgImage(articleUrl: string): Promise<string | null> {
-  try {
-    const res = await fetch(articleUrl, {
-      headers: {
-        "User-Agent": "FlipNewsStudent/1.0 (Epitech project)",
-        "Accept-Language": "fr-FR,fr;q=0.9"
-      }
-    });
-
-    if (!res.ok) {
-      console.warn("OG image: HTTP", res.status, "pour", articleUrl);
-      return null;
-    }
-
-    const html = await res.text();
-    const $ = cheerio.load(html);
-
-    const ogImage =
-      $('meta[property="og:image"]').attr("content") ||
-      $('meta[name="twitter:image"]').attr("content");
-
-    if (!ogImage) return null;
-
-    // URL absolue propre
-    return ogImage.startsWith("http")
-      ? ogImage
-      : null;
-  } catch (err: any) {
-    console.warn("Erreur fetchOgImage pour", articleUrl, ":", err.message || err);
-    return null;
-  }
-}
-
-// Récupère les articles d'un flux RSS + enrichit avec og:image si besoin
-async function fetchFeed(
-  name: string,
-  url: string
-): Promise<NewsArticle[]> {
-  try {
-    const feed = await parser.parseURL(url);
-
-    const items: any[] = (feed.items || []).slice(0, 20); // on limite pour pas spammer les sites
-
-    const articles = await Promise.all(
-      items.map(async (item: any) => {
-        const published =
-          item.isoDate ||
-          item.pubDate ||
-          new Date().toISOString();
-
-        const description =
-          item.contentSnippet ||
-          item.summary ||
-          null;
-
-        const link: string = item.link || url;
-
-        let image: string | null =
-          (item.enclosure && item.enclosure.url) ||
-          null;
-
-        // certains flux mettent l'image dans media:content
-        if (!image && item["media:content"] && item["media:content"]["$"]?.url) {
-          image = item["media:content"]["$"].url;
-        }
-
-        // si toujours rien -> on va chercher og:image sur la page
-        if (!image && link) {
-          image = await fetchOgImage(link);
-        }
-
-        // si on n'a VRAIMENT rien -> fallback
-        if (!image) {
-          image = getFallbackImage(name);
-        }
-
-        return {
-          title: item.title || "Sans titre",
-          description,
-          url: link,
-          urlToImage: image,
-          source: name,
-          publishedAt: published
-        } as NewsArticle;
-      })
-    );
-
-    return articles;
-  } catch (err: any) {
-    console.error(
-      `Erreur RSS pour ${name} (${url}) :`,
-      err.message || err
-    );
-    return [];
-  }
-}
-
-// GET /api/news?q=&page=&limit=
-router.get("/", async (req, res) => {
-  const q = ((req.query.q as string) || "").toLowerCase();
-  const page = parseInt((req.query.page as string) || "1", 10) || 1;
-  const limit = parseInt((req.query.limit as string) || "12", 10) || 12;
-
-  try {
-    const activeSources = getSources().filter((s) => s.enabled);
-
-    const results = await Promise.all(
-      activeSources.map((s) => fetchFeed(s.name, s.rssUrl))
-    );
-
-    let articles: NewsArticle[] = results.flat();
-
-    // articles ajoutés manuellement par l'utilisateur
-    articles = [...articles, ...userArticles];
-
-    // recherche plein texte simple
-    if (q) {
-      articles = articles.filter((a) => {
-        const title = a.title.toLowerCase();
-        const desc = (a.description || "").toLowerCase();
-        const src = a.source.toLowerCase();
-        return (
-          title.includes(q) ||
-          desc.includes(q) ||
-          src.includes(q)
-        );
-      });
-    }
-
-    // tri par date desc
-    articles.sort((a, b) => {
-      const da = new Date(a.publishedAt).getTime();
-      const db = new Date(b.publishedAt).getTime();
-      return db - da;
-    });
-
-    const total = articles.length;
-    const totalPages = Math.max(1, Math.ceil(total / limit));
-    const currentPage = Math.min(Math.max(page, 1), totalPages);
-
-    const start = (currentPage - 1) * limit;
-    const end = start + limit;
-    const pagedArticles = articles.slice(start, end);
-
-    return res.json({
-      articles: pagedArticles,
-      total,
-      page: currentPage,
-      totalPages
-    });
-  } catch (err: any) {
-    console.error(
-      "Erreur globale /api/news :",
-      err.message || err
-    );
-    return res
-      .status(500)
-      .json({ message: "Erreur lors de la récupération des news" });
+const parser = new Parser({
+  customFields: {
+    item: [
+      ['media:content', 'media:content'],
+      ['enclosure', 'enclosure'],
+    ],
+  },
+  headers: {
+    'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36'
   }
 });
 
-// POST /api/news
-router.post("/", (req, res) => {
+// --- CACHE SYSTEM ---
+interface CacheEntry {
+  timestamp: number;
+  items: FullArticle[];
+}
+
+const CACHE_TTL_MS = 10 * 60 * 1000; // 10 minutes
+const feedCache = new Map<string, CacheEntry>();
+
+function getFromCache(url: string): FullArticle[] | null {
+  const entry = feedCache.get(url);
+  if (!entry) return null;
+  if (Date.now() - entry.timestamp > CACHE_TTL_MS) {
+    feedCache.delete(url);
+    return null;
+  }
+  return entry.items;
+}
+
+function setCache(url: string, items: FullArticle[]) {
+  feedCache.set(url, {
+    timestamp: Date.now(),
+    items,
+  });
+}
+// --- END CACHE ---
+
+interface FullArticle {
+  title: string;
+  description: string;
+  link: string;
+  sourceName: string;
+  publishedAt?: string | null;
+  imageUrl?: string | null;
+}
+
+const DEFAULT_SOURCES = [
+  {
+    name: "Le Monde",
+    url: "https://www.lemonde.fr/rss/une.xml",
+  },
+  {
+    name: "Le Figaro",
+    url: "https://www.lefigaro.fr/rss/figaro_actualites.xml",
+  },
+  {
+    name: "20 Minutes",
+    url: "https://www.20minutes.fr/feeds/rss-une.xml",
+  },
+];
+
+const manualArticles: FullArticle[] = [];
+
+// Ajout manuel de news (non persisté, en mémoire)
+router.post("/", async (req, res) => {
   const { title, description, url, urlToImage, source } = req.body;
 
   if (!title || !url) {
-    return res
-      .status(400)
-      .json({ message: "title et url obligatoires" });
+    return res.status(400).json({ message: "Titre et URL obligatoires" });
   }
 
-  const article: NewsArticle = {
+  const article: FullArticle = {
     title,
-    description: description || null,
-    url,
-    urlToImage: urlToImage || null,
-    source: source || "Custom",
-    publishedAt: new Date().toISOString()
+    description: description || "",
+    link: url,
+    sourceName: source || "Ajout manuel",
+    publishedAt: new Date().toISOString(),
+    imageUrl: urlToImage || null,
   };
 
-  userArticles.push(article);
+  manualArticles.unshift(article);
 
   return res.status(201).json({ article });
+});
+
+// Liste des news (+ recherche + pagination)
+router.get("/", async (req, res) => {
+  const rawQ = (req.query.q as string) || (req.query.search as string) || "";
+  const search = rawQ || "";
+  const page = parseInt(req.query.page as string) || 1;
+  const limit = parseInt(req.query.limit as string) || 20;
+
+  try {
+    // 1. Récupération des sources depuis la DB
+    let sources = await prisma.source.findMany({
+      where: { enabled: true },
+      orderBy: { name: "asc" },
+    });
+
+    if (sources.length === 0) {
+      sources = DEFAULT_SOURCES as any;
+    }
+
+    // 2. Récupération parallèle avec cache
+    const fetchPromises = sources.map(async (src) => {
+      try {
+        const cached = getFromCache(src.url);
+        if (cached) {
+          return cached.map((item) => ({ ...item, sourceName: src.name }));
+        }
+
+        const feed = await parser.parseURL(src.url);
+
+        // Helper pour extraire l'image
+        const getImageUrl = (item: any): string | null => {
+          // 1. Enclosure (standard RSS)
+          if (item.enclosure && item.enclosure.url && item.enclosure.type?.startsWith('image')) {
+            return item.enclosure.url;
+          }
+          // 2. Media Content (Yahoo/others)
+          if (item['media:content'] && item['media:content'].$ && item['media:content'].$.url) {
+            return item['media:content'].$.url;
+          }
+          if (item['media:content'] && item['media:content'].url) {
+            return item['media:content'].url;
+          }
+          // 3. Fallback regex sur le contenu
+          const imgRegex = /<img[^>]+src="([^">]+)"/;
+          const match = (item.content || item.contentSnippet || '').match(imgRegex);
+          if (match) return match[1];
+
+          return null;
+        };
+
+        // Normalisation des items
+        const mappedItems: FullArticle[] = feed.items.map((item) => ({
+          title: item.title || "",
+          description: item.contentSnippet || item.content || "",
+          link: item.link || "",
+          sourceName: src.name,
+          publishedAt: item.isoDate || new Date().toISOString(),
+          imageUrl: getImageUrl(item),
+        }));
+
+        setCache(src.url, mappedItems);
+        return mappedItems;
+      } catch (err) {
+        console.error(`Erreur RSS pour ${src.name} (${src.url}):`, err);
+        // On retourne un tableau vide pour ne pas faire échouer toute la requête
+        return [];
+      }
+    });
+
+    const results = await Promise.all(fetchPromises);
+    const allArticles = results.flat();
+
+    let items: FullArticle[] = [...manualArticles, ...allArticles];
+
+    // 3. Filtrage (Recherche)
+    if (search.trim()) {
+      const filteredMeta = filterArticles(
+        items.map((a) => ({
+          title: a.title,
+          description: a.description,
+          sourceName: a.sourceName,
+        })),
+        search
+      );
+
+      const titles = new Set(filteredMeta.map((a) => a.title));
+      items = items.filter((a) => titles.has(a.title));
+    }
+
+    // 4. Pagination
+    const mapped = items.map((a) => ({
+      title: a.title,
+      description: a.description,
+      url: a.link,
+      source: a.sourceName,
+      publishedAt: a.publishedAt,
+      urlToImage: a.imageUrl,
+    }));
+
+    // Tri par date (plus récent d'abord) par défaut avant pagination
+    mapped.sort((a, b) => {
+      return (new Date(b.publishedAt || 0).getTime()) - (new Date(a.publishedAt || 0).getTime());
+    });
+
+    const total = mapped.length;
+    const totalPages = Math.max(1, Math.ceil(total / limit));
+    const start = (page - 1) * limit;
+    const paged = mapped.slice(start, start + limit);
+
+    return res.json({
+      articles: paged,
+      total,
+      page,
+      totalPages,
+    });
+  } catch (err) {
+    console.error(err);
+    res
+      .status(500)
+      .json({ message: "Erreur lors de la récupération des news" });
+  }
 });
 
 export default router;

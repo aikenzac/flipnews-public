@@ -52,9 +52,66 @@ export default function SourcesManager() {
     load();
   }
 
+  function handleExportCsv() {
+    const header = "name,url\n";
+    const rows = sources.map(s => `"${s.name.replace(/"/g, '""')}","${s.rssUrl.replace(/"/g, '""')}"`).join("\n");
+    const csvContent = "data:text/csv;charset=utf-8," + encodeURIComponent(header + rows);
+    const link = document.createElement("a");
+    link.setAttribute("href", csvContent);
+    link.setAttribute("download", "sources.csv");
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  }
+
+  function handleImportCsv(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = async (event) => {
+      const text = event.target?.result as string;
+      const lines = text.split('\n').filter(l => l.trim().length > 0);
+      let count = 0;
+      // Skip header if present
+      const start = lines[0].toLowerCase().startsWith("name,url") ? 1 : 0;
+
+      for (let i = start; i < lines.length; i++) {
+        // Very basic CSV parsing (handle quotes ?)
+        // Assuming "Name","URL" or Name,URL
+        /* Regex simple pour CSV: 
+           Soit "...", soit non-virgule
+        */
+        const match = lines[i].match(/(?:^|,)("(?:[^"]|"")*"|[^,]*)/g);
+        if (match && match.length >= 2) {
+          let name = match[0].replace(/^,/, '').trim();
+          let url = match[1].replace(/^,/, '').trim();
+
+          // Unquote
+          if (name.startsWith('"') && name.endsWith('"')) name = name.slice(1, -1).replace(/""/g, '"');
+          if (url.startsWith('"') && url.endsWith('"')) url = url.slice(1, -1).replace(/""/g, '"');
+
+          if (name && url) {
+            await createSource({ name, rssUrl: url, enabled: true });
+            count++;
+          }
+        }
+      }
+      alert(`${count} sources importées !`);
+      load();
+    };
+    reader.readAsText(file);
+  }
+
   return (
     <div>
       <h2>Sources</h2>
+      <div style={{ marginBottom: "1rem", display: "flex", gap: "1rem" }}>
+        <button onClick={handleExportCsv}>Exporter CSV</button>
+        <button onClick={() => document.getElementById('import-src-csv')?.click()}>Importer CSV</button>
+        <input type="file" id="import-src-csv" style={{ display: 'none' }} accept=".csv" onChange={handleImportCsv} />
+      </div>
+
       <form onSubmit={handleAdd} style={{ marginBottom: "1rem" }}>
         <input
           type="text"

@@ -6,6 +6,10 @@ import ThemeToggle from "./components/ThemeToggle";
 import AddNewsForm from "./components/AddNewsForm";
 import ProfileBar from "./components/ProfileBar";
 import SourcesManager from "./components/SourcesManager";
+import FavoritesList from "./components/FavoritesList";
+import WeatherWidget from "./components/WeatherWidget";
+import ClockWidget from "./components/ClockWidget";
+import AdminDashboard from "./components/AdminDashboard";
 import { User } from "./types/user";
 
 interface AuthState {
@@ -13,7 +17,7 @@ interface AuthState {
   user: User | null;
 }
 
-type ViewMode = "news" | "sources";
+type ViewMode = "news" | "sources" | "favorites" | "admin";
 
 export default function App() {
   const [auth, setAuth] = useState<AuthState>(() => {
@@ -67,6 +71,11 @@ export default function App() {
           </div>
         </div>
 
+        <div className="widgets-container">
+          <WeatherWidget />
+          <ClockWidget />
+        </div>
+
         <div className="app-tabs">
           <button
             type="button"
@@ -82,24 +91,56 @@ export default function App() {
             type="button"
             className={
               "app-tab " +
+              (view === "favorites" ? "app-tab--active" : "")
+            }
+            onClick={() => setView("favorites")}
+          >
+            Favoris
+          </button>
+          <button
+            type="button"
+            className={
+              "app-tab " +
               (view === "sources" ? "app-tab--active" : "")
             }
             onClick={() => setView("sources")}
           >
             Sources
           </button>
+          {auth.user.role === "ADMIN" && (
+            <button
+              type="button"
+              className={
+                "app-tab " +
+                (view === "admin" ? "app-tab--active" : "")
+              }
+              onClick={() => setView("admin")}
+              style={{ background: "#e11d48", color: "white", borderColor: "#e11d48" }}
+            >
+              Admin
+            </button>
+          )}
         </div>
 
-        {view === "news" ? (
+        {view === "news" && (
           <>
             <SearchBar onSearch={(q) => setQuery(q)} />
             <AddNewsForm />
             <h2>Actualités</h2>
             <NewsList query={query} />
           </>
-        ) : (
-          <SourcesManager />
         )}
+
+        {view === "favorites" && (
+          <>
+            <h2>Mes Favoris</h2>
+            <FavoritesList />
+          </>
+        )}
+
+        {view === "sources" && <SourcesManager />}
+
+        {view === "admin" && auth.user.role === "ADMIN" && <AdminDashboard />}
       </div>
     </div>
   );

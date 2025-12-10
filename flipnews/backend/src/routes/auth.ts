@@ -1,196 +1,196 @@
 import { Router } from "express";
-import {
-  addUser,
-  findUserByEmail,
-  findUserById,
-  updateUser,
-  deleteUser,
-  getUsers
-} from "../store/usersStore";
-import { PublicUser, toPublicUser } from "../types/user";
+import bcrypt from "bcrypt";
+import jwt from "jsonwebtoken";
+import path from "path";
+import fs from "fs";
+import multer from "multer";
+import { prisma } from "../db";
+import { auth, AuthRequest } from "../middleware/auth";
 
-// eslint-disable-next-line @typescript-eslint/no-var-requires
-const multer = require("multer") as any;
-
-const upload = multer({ dest: "uploads" });
 const router = Router();
 
-function makeToken(): string {
-  return (
-    "token_" +
-    Date.now().toString(36) +
-    Math.random().toString(36).substring(2, 10)
-  );
-}
+const makeToken = (userId: number) => {
+  return jwt.sign({ userId }, process.env.JWT_SECRET as string, {
+    expiresIn: "7d",
+  });
+};
 
-function isValidEmail(email: string): boolean {
-  return email.includes("@") && email.endsWith(".com");
-}
+// ====== CONFIG UPLOAD AVATAR ======
+const uploadDir = path.join(__dirname, "..", "..", "uploads", "avatars");
 
-// POST /api/auth/register
-router.post("/register", (req, res) => {
-  const { name, email, password } = req.body as {
-    name?: string;
-    email?: string;
-    password?: string;
-  };
+// On s'assure que le dossier existe (sinon multer plante en 500)
+fs.mkdirSync(uploadDir, { recursive: true });
 
-  if (!name || !email || !password) {
-    return res
-      .status(400)
-      .json({ message: "name, email et password sont obligatoires" });
+const storage = multer.diskStorage({
+  destination: (_req, _file, cb) => {
+    cb(null, uploadDir);
+  },
+  filename: (_req, file, cb) => {
+    const ext = path.extname(file.originalname || "");
+    const base = "avatar_" + Date.now().toString();
+    cb(null, base + ext);
+  },
+});
+
+const upload = multer({ storage });
+
+// ====== REGISTER ======
+router.post("/register", async (req, res) => {
+  const { email, password, name } = req.body;
+
+  if (!email || !password) {
+    return res.status(400).json({ message: "Email et mot de passe requis" });
   }
 
-  if (!isValidEmail(email)) {
-    return res
-      .status(400)
-      .json({ message: "L'email doit être valide et se terminer par .com" });
-  }
-
-  const existing = findUserByEmail(email);
+  const existing = await prisma.user.findUnique({ where: { email } });
   if (existing) {
-    return res
-      .status(409)
-      .json({ message: "Un compte existe déjà avec cet email" });
+    return res.status(400).json({ message: "Email déjà utilisé" });
   }
 
-  const user = addUser({ name, email, password });
-  const token = makeToken();
+  const hash = await bcrypt.hash(password, 10);
+
+  const user = await prisma.user.create({
+    data: {
+      email,
+      password: hash,
+      name,
+    },
+  });
+
+  const token = makeToken(user.id);
 
   return res.status(201).json({
     token,
-    user: toPublicUser(user)
+    user: {
+      id: user.id,
+      email: user.email,
+      name: user.name,
+      avatarUrl: user.avatarUrl,
+      theme: user.theme,
+    },
   });
 });
 
-// POST /api/auth/login
-router.post("/login", (req, res) => {
-  const { email, password } = req.body as {
-    email?: string;
-    password?: string;
-  };
+// ====== LOGIN ======
+router.post("/login", async (req, res) => {
+  const { email, password } = req.body;
 
-  if (!email || !password) {
-    return res
-      .status(400)
-      .json({ message: "email et password sont obligatoires" });
+  const user = await prisma.user.findUnique({
+    where: { email },
+  });
+
+  if (!user) {
+    return res.status(401).json({ message: "Identifiants incorrects" });
   }
 
-  const user = findUserByEmail(email);
-  if (!user || user.password !== password) {
-    return res.status(401).json({ message: "Identifiants invalides" });
+  const ok = await bcrypt.compare(password, user.password);
+  if (!ok) {
+    return res.status(401).json({ message: "Identifiants incorrects" });
   }
 
-  const token = makeToken();
+  const token = makeToken(user.id);
 
   return res.json({
     token,
-    user: toPublicUser(user)
+    user: {
+      id: user.id,
+      email: user.email,
+      name: user.name,
+      avatarUrl: user.avatarUrl,
+      theme: user.theme,
+    },
   });
 });
 
-// PUT /api/auth/profile/:id
-router.put("/profile/:id", (req, res) => {
-  const { id } = req.params;
-  const { name, email, currentPassword, newPassword } = req.body as {
-    name?: string;
-    email?: string;
-    currentPassword?: string;
-    newPassword?: string;
-  };
+// ====== ME ======
+router.get("/me", auth, async (req: AuthRequest, res) => {
+  const user = await prisma.user.findUnique({
+    where: { id: req.user!.id },
+  });
 
-  const user = findUserById(id);
   if (!user) {
     return res.status(404).json({ message: "Utilisateur introuvable" });
   }
 
-  if (name !== undefined) {
-    if (!name.trim()) {
-      return res.status(400).json({ message: "Le nom ne peut pas être vide" });
-    }
-    user.name = name.trim();
-  }
-
-  if (email !== undefined) {
-    if (!isValidEmail(email)) {
-      return res
-        .status(400)
-        .json({ message: "L'email doit être valide et se terminer par .com" });
-    }
-
-    const existing = getUsers().find(
-      (u) =>
-        u.email.toLowerCase() === email.toLowerCase() && u.id !== user.id
-    );
-    if (existing) {
-      return res
-        .status(409)
-        .json({ message: "Un autre compte utilise déjà cet email" });
-    }
-
-    user.email = email.trim();
-  }
-
-  if (newPassword !== undefined) {
-    if (!currentPassword) {
-      return res.status(400).json({
-        message:
-          "currentPassword est requis pour changer de mot de passe"
-      });
-    }
-    if (currentPassword !== user.password) {
-      return res
-        .status(401)
-        .json({ message: "Mot de passe actuel incorrect" });
-    }
-    if (!newPassword.trim()) {
-      return res
-        .status(400)
-        .json({ message: "Le nouveau mot de passe ne peut pas être vide" });
-    }
-    user.password = newPassword;
-  }
-
-  const saved = updateUser(user);
-  return res.json({ user: toPublicUser(saved) });
+  return res.json({
+    id: user.id,
+    email: user.email,
+    name: user.name,
+    avatarUrl: user.avatarUrl,
+    theme: user.theme,
+  });
 });
 
-// DELETE /api/auth/:id
-router.delete("/:id", (req, res) => {
-  const { id } = req.params;
-  const ok = deleteUser(id);
-  if (!ok) {
-    return res.status(404).json({ message: "Utilisateur introuvable" });
-  }
-  return res.status(204).send();
+// ====== UPDATE PROFILE (nom / email / theme) ======
+router.put("/profile", auth, async (req: AuthRequest, res) => {
+  const { email, name, theme } = req.body;
+
+  const user = await prisma.user.update({
+    where: { id: req.user!.id },
+    data: {
+      email,
+      name,
+      theme,
+    },
+  });
+
+  return res.json({
+    id: user.id,
+    email: user.email,
+    name: user.name,
+    avatarUrl: user.avatarUrl,
+    theme: user.theme,
+  });
 });
 
-// POST /api/auth/avatar/upload/:id (file: avatar)
+// ====== AVATAR UPLOAD ======
 router.post(
-  "/avatar/upload/:id",
+  "/avatar",
+  auth,
   upload.single("avatar"),
-  (req: any, res) => {
-    const { id } = req.params;
-    const file = req.file as any;
-
-    if (!file) {
-      return res
-        .status(400)
-        .json({ message: "Aucun fichier reçu (champ 'avatar' manquant)" });
+  async (req: AuthRequest, res) => {
+    if (!req.file) {
+      return res.status(400).json({ message: "Aucun fichier envoyé" });
     }
 
-    const user = findUserById(id);
-    if (!user) {
-      return res.status(404).json({ message: "Utilisateur introuvable" });
+    // URL absolue utilisable directement par le front
+    const fileName = req.file.filename;
+    const publicUrl = `${req.protocol}://${req.get(
+      "host"
+    )}/uploads/avatars/${fileName}`;
+
+    try {
+      const user = await prisma.user.update({
+        where: { id: req.user!.id },
+        data: { avatarUrl: publicUrl },
+      });
+
+      return res.json({
+        message: "Avatar mis à jour",
+        user: {
+          id: user.id,
+          email: user.email,
+          name: user.name,
+          avatarUrl: user.avatarUrl,
+          theme: user.theme,
+        },
+      });
+    } catch (error: any) {
+      if (error.code === 'P2025') {
+        return res.status(404).json({ message: "Utilisateur introuvable" });
+      }
+      throw error;
     }
-
-    const avatarUrl = "/uploads/" + file.filename;
-    user.avatarUrl = avatarUrl;
-
-    const saved = updateUser(user);
-
-    return res.json({ user: toPublicUser(saved) });
   }
 );
+
+// ====== DELETE ACCOUNT ======
+router.delete("/delete", auth, async (req: AuthRequest, res) => {
+  await prisma.favorite.deleteMany({ where: { userId: req.user!.id } });
+  await prisma.source.deleteMany({ where: { ownerId: req.user!.id } });
+  await prisma.user.delete({ where: { id: req.user!.id } });
+
+  return res.status(204).end();
+});
 
 export default router;

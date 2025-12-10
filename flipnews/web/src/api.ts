@@ -8,6 +8,14 @@ interface AuthResponse {
   message?: string;
 }
 
+function authHeaders(extra: HeadersInit = {}): HeadersInit {
+  const token = localStorage.getItem("token");
+  return {
+    ...extra,
+    ...(token ? { Authorization: `Bearer ${token}` } : {})
+  };
+}
+
 export async function register(
   name: string,
   email: string,
@@ -35,7 +43,7 @@ export async function login(
 
 // Update profil (nom, email, mot de passe)
 export async function updateProfile(
-  id: string,
+  _id: string,
   payload: {
     name?: string;
     email?: string;
@@ -43,21 +51,32 @@ export async function updateProfile(
     newPassword?: string;
   }
 ): Promise<{ user?: User; message?: string }> {
-  const r = await fetch(API + "/api/auth/profile/" + id, {
+  const r = await fetch(API + "/api/auth/profile", {
     method: "PUT",
-    headers: { "Content-Type": "application/json" },
+    headers: authHeaders({ "Content-Type": "application/json" }),
     body: JSON.stringify(payload)
   });
+
+  if (!r.ok) {
+    try {
+      return await r.json();
+    } catch {
+      return { message: "Erreur lors de la mise à jour du profil" };
+    }
+  }
+
   return r.json();
 }
 
 // Suppression de compte
 export async function deleteAccount(
-  id: string
+  _id: string
 ): Promise<{ message?: string }> {
-  const r = await fetch(API + "/api/auth/" + id, {
-    method: "DELETE"
+  const r = await fetch(API + "/api/auth/delete", {
+    method: "DELETE",
+    headers: authHeaders()
   });
+
   if (!r.ok && r.status !== 204) {
     try {
       return await r.json();
@@ -70,16 +89,26 @@ export async function deleteAccount(
 
 // Upload avatar (fichier)
 export async function uploadAvatar(
-  id: string,
+  _id: string,
   file: File
 ): Promise<{ user?: User; message?: string }> {
   const form = new FormData();
   form.append("avatar", file);
 
-  const r = await fetch(API + "/api/auth/avatar/upload/" + id, {
+  const r = await fetch(API + "/api/auth/avatar", {
     method: "POST",
+    headers: authHeaders(),
     body: form
   });
+
+  if (!r.ok) {
+    try {
+      return await r.json();
+    } catch {
+      return { message: "Erreur lors du changement d'avatar" };
+    }
+  }
+
   return r.json();
 }
 
@@ -122,8 +151,15 @@ export async function addNews(article: {
 // SOURCES
 
 export async function getSources(): Promise<{ sources: any[] }> {
-  const r = await fetch(API + "/api/sources");
-  return r.json();
+  const r = await fetch(API + "/api/sources", {
+    headers: authHeaders()
+  });
+  const raw = await r.json();
+  const sources = (raw as any[]).map((s: any) => ({
+    ...s,
+    rssUrl: s.url
+  }));
+  return { sources };
 }
 
 export async function createSource(input: {
@@ -133,8 +169,12 @@ export async function createSource(input: {
 }): Promise<{ source: any; message?: string }> {
   const r = await fetch(API + "/api/sources", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(input)
+    headers: authHeaders({ "Content-Type": "application/json" }),
+    body: JSON.stringify({
+      name: input.name,
+      url: input.rssUrl,
+      enabled: input.enabled ?? true
+    })
   });
   return r.json();
 }
@@ -143,16 +183,53 @@ export async function updateSourceApi(
   id: string,
   changes: { name?: string; rssUrl?: string; enabled?: boolean }
 ): Promise<{ source?: any; message?: string }> {
+  const body: any = {};
+  if (changes.name !== undefined) body.name = changes.name;
+  if (changes.rssUrl !== undefined) body.url = changes.rssUrl;
+  if (changes.enabled !== undefined) body.enabled = changes.enabled;
+
   const r = await fetch(API + "/api/sources/" + id, {
     method: "PUT",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(changes)
+    headers: authHeaders({ "Content-Type": "application/json" }),
+    body: JSON.stringify(body)
   });
   return r.json();
 }
 
 export async function deleteSourceApi(id: string): Promise<void> {
   await fetch(API + "/api/sources/" + id, {
-    method: "DELETE"
+    method: "DELETE",
+    headers: authHeaders()
+  });
+}
+
+// FAVORITES
+
+export async function getFavorites(): Promise<any[]> {
+  const r = await fetch(API + "/api/favorites", {
+    headers: authHeaders(),
+  });
+  return r.json();
+}
+
+export async function addFavorite(fav: {
+  title: string;
+  url: string;
+  imageUrl?: string;
+  sourceName?: string;
+  publishedAt?: string;
+}): Promise<any> {
+  const r = await fetch(API + "/api/favorites", {
+    method: "POST",
+    headers: authHeaders({ "Content-Type": "application/json" }),
+    body: JSON.stringify(fav),
+  });
+  return r.json();
+}
+
+export async function deleteFavorite(id: number): Promise<void> {
+  await fetch(API + "/api/favorites/" + id, {
+    method: "DELETE",
+    headers: authHeaders(),
   });
 }

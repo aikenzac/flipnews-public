@@ -1,6 +1,8 @@
 export interface User {
-  id: string;
-  name: string;
+  id: number;
   email: string;
-  avatarUrl: string | null;
+  name: string;
+  avatarUrl?: string;
+  theme?: string;
+  role?: string;
 }

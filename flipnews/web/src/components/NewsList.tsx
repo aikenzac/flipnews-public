@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { searchNews } from "../api";
+import { searchNews, getFavorites, addFavorite, deleteFavorite } from "../api";
 
 type SortMode = "date_desc" | "date_asc" | "title_asc" | "title_desc";
 
@@ -9,6 +9,7 @@ interface Props {
 
 export default function NewsList({ query }: Props) {
   const [news, setNews] = useState<any[]>([]);
+  const [favorites, setFavorites] = useState<any[]>([]);
   const [sortMode, setSortMode] = useState<SortMode>("date_desc");
   const [sourceFilter, setSourceFilter] = useState<string>("ALL");
   const [page, setPage] = useState<number>(1);
@@ -22,14 +23,58 @@ export default function NewsList({ query }: Props) {
     setTotalPages(data.totalPages || 1);
   }
 
+  async function loadFavorites() {
+    try {
+      const favs = await getFavorites();
+      setFavorites(favs || []);
+    } catch (e) {
+      console.error("Failed to load favorites", e);
+    }
+  }
+
   // recharge dès que la query ou la page change
   useEffect(() => {
     load(query, page);
   }, [query, page]);
 
+  // Load favorites on mount
+  useEffect(() => {
+    loadFavorites();
+  }, []);
+
   function goToPage(p: number) {
     if (p < 1 || p > totalPages) return;
     setPage(p);
+  }
+
+  async function toggleFavorite(n: any) {
+    const existing = favorites.find((f) => f.url === n.url);
+    if (existing) {
+      // Remove
+      if (confirm("Retirer des favoris ?")) {
+        await deleteFavorite(existing.id);
+        setFavorites((prev) => prev.filter((f) => f.id !== existing.id));
+      }
+    } else {
+      // Add
+      try {
+        const newFav = await addFavorite({
+          title: n.title,
+          url: n.url,
+          imageUrl: n.urlToImage,
+          sourceName: n.source,
+          publishedAt: n.publishedAt
+        });
+        if (newFav.message === "Déjà en favoris") {
+          alert("Déjà dans vos favoris !");
+        } else {
+          setFavorites((prev) => [...prev, newFav]);
+          alert("Ajouté aux favoris !");
+        }
+      } catch (err) {
+        console.error(err);
+      }
+    }
   }
 
   function getSortedAndFilteredNews() {
@@ -114,39 +159,58 @@ export default function NewsList({ query }: Props) {
         <p>Aucune actualité trouvée.</p>
       ) : (
         <div className="news-list">
-          {sortedNews.map((n) => (
-            <article key={n.url} className="news-card">
-              {n.urlToImage && (
-                <img
-                  src={n.urlToImage}
-                  alt={n.title}
-                  loading="lazy"
-                />
-              )}
-              <h3>{n.title}</h3>
-              {n.description && <p>{n.description}</p>}
-              <div className="news-meta">
-                <span>{n.source}</span>{" "}
-                {n.publishedAt && (
-                  <>
-                    ·{" "}
-                    <span>
-                      {new Date(
-                        n.publishedAt
-                      ).toLocaleString("fr-FR")}
-                    </span>
-                  </>
+          {sortedNews.map((n) => {
+            const isFav = favorites.some((f) => f.url === n.url);
+            return (
+              <article key={n.url} className="news-card">
+                {n.urlToImage && (
+                  <img
+                    src={n.urlToImage}
+                    alt={n.title}
+                    loading="lazy"
+                  />
                 )}
-              </div>
-              <a
-                href={n.url}
-                target="_blank"
-                rel="noreferrer"
-              >
-                Lire l’article
-              </a>
-            </article>
-          ))}
+                <h3>{n.title}</h3>
+                {n.description && <p>{n.description}</p>}
+                <div className="news-meta">
+                  <span>{n.source}</span>{" "}
+                  {n.publishedAt && (
+                    <>
+                      ·{" "}
+                      <span>
+                        {new Date(
+                          n.publishedAt
+                        ).toLocaleString("fr-FR")}
+                      </span>
+                    </>
+                  )}
+                </div>
+                <div className="news-actions" style={{ marginTop: "0.5rem", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                  <a
+                    href={n.url}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    Lire l’article
+                  </a>
+                  <button
+                    onClick={() => toggleFavorite(n)}
+                    style={{
+                      background: "transparent",
+                      border: "none",
+                      cursor: "pointer",
+                      fontSize: "1.5rem",
+                      color: isFav ? "#e11d48" : "#ccc",
+                      padding: "0 0.5rem"
+                    }}
+                    title={isFav ? "Retirer des favoris" : "Ajouter aux favoris"}
+                  >
+                    ♥
+                  </button>
+                </div>
+              </article>
+            )
+          })}
         </div>
       )}
 

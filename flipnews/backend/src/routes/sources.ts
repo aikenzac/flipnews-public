@@ -1,61 +1,58 @@
 import { Router } from "express";
-import {
-  getSources,
-  addSource,
-  updateSource,
-  deleteSource
-} from "../store/sourcesStore";
+import { prisma } from "../db";
+import { auth, AuthRequest } from "../middleware/auth";
 
 const router = Router();
 
-// GET /api/sources
-router.get("/", (_req, res) => {
-  res.json({ sources: getSources() });
+// LIST SOURCES (publiques + propres à l'utilisateur)
+router.get("/sources", auth, async (req: AuthRequest, res) => {
+  const sources = await prisma.source.findMany({
+    where: {
+      OR: [{ ownerId: null }, { ownerId: req.user!.id }]
+    },
+    orderBy: { name: "asc" }
+  });
+
+  res.json(sources);
 });
 
-// POST /api/sources
-router.post("/", (req, res) => {
-  const { name, rssUrl, enabled } = req.body as {
-    name?: string;
-    rssUrl?: string;
-    enabled?: boolean;
-  };
+// CREATE SOURCE
+router.post("/sources", auth, async (req: AuthRequest, res) => {
+  const { name, url } = req.body;
 
-  if (!name || !rssUrl) {
-    return res
-      .status(400)
-      .json({ message: "name et rssUrl sont obligatoires" });
+  if (!name || !url) {
+    return res.status(400).json({ message: "Nom et URL requis" });
   }
 
-  const src = addSource({ name, rssUrl, enabled });
-  return res.status(201).json({ source: src });
+  const src = await prisma.source.create({
+    data: {
+      name,
+      url,
+      ownerId: req.user!.id
+    }
+  });
+
+  res.status(201).json(src);
 });
 
-// PUT /api/sources/:id
-router.put("/:id", (req, res) => {
-  const { id } = req.params;
-  const changes = req.body as {
-    name?: string;
-    rssUrl?: string;
-    enabled?: boolean;
-  };
+// UPDATE SOURCE
+router.put("/sources/:id", auth, async (req: AuthRequest, res) => {
+  const id = Number(req.params.id);
+  const { name, url, enabled } = req.body;
 
-  const updated = updateSource(id, changes);
-  if (!updated) {
-    return res.status(404).json({ message: "Source introuvable" });
-  }
+  const updated = await prisma.source.update({
+    where: { id },
+    data: { name, url, enabled }
+  });
 
-  return res.json({ source: updated });
+  res.json(updated);
 });
 
-// DELETE /api/sources/:id
-router.delete("/:id", (req, res) => {
-  const { id } = req.params;
-  const ok = deleteSource(id);
-  if (!ok) {
-    return res.status(404).json({ message: "Source introuvable" });
-  }
-  return res.status(204).send();
+// DELETE SOURCE
+router.delete("/sources/:id", auth, async (req: AuthRequest, res) => {
+  const id = Number(req.params.id);
+  await prisma.source.delete({ where: { id } });
+  res.status(204).end();
 });
 
 export default router;
