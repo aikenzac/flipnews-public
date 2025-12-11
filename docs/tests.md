@@ -1,16 +1,26 @@
 # 🧪 Documentation des Tests
 
-FlipNews intègre une suite de tests automatisés pour assurer la stabilité du backend.
+FlipNews intègre une suite de tests unitaires pour assurer la stabilité de la logique métier du backend.
 
-## 🚀 Lancer les Tests
+## 🚀 Commandes du projet
 
-Nous utilisons un **Makefile** pour simplifier l'exécution des tests dans l'environnement Docker.
+### Lancer les tests (`make test_unit`)
+Cette commande lance la suite de tests définie avec **Jest** à l'intérieur du conteneur backend.
 
-### Commande unique :
 ```bash
 make test_unit
 ```
-*Cela va monter un conteneur backend temporaire, exécuter les tests et nettoyer ensuite.*
+**Ce qui est testé :**
+1.  **Logique Métier** : Le filtrage des actualités (`newsFilter`).
+2.  **Utilitaires** : Le bon fonctionnement des outils de sécurité (`bcrypt`, `jwt`).
+3.  **Sanity Check** : Vérification que l'environnement de test démarre correctement.
+
+### Lancer le projet (`make start`)
+Cette commande démarre l'ensemble de l'application (Backend, Frontend, Base de données) via Docker. **Elle ne lance pas les tests.**
+
+```bash
+make start
+```
 
 ---
 
@@ -18,44 +28,33 @@ make test_unit
 
 | Outil | Rôle |
 |-------|------|
-| **Jest** | Framework de test (Runner, Assertions, Mocking). |
-| **Supertest** | Bibliothèque pour tester les requêtes HTTP (API REST). |
+| **Jest** | Framework de test principal (Runner, Assertions, Mocking). |
 | **ts-jest** | Permet d'exécuter les tests TypeScript directement. |
 
-## 📂 Structure des Tests (`backend/src/tests/`)
+*(Note : L'intégration de `supertest` pour les tests d'API est prévue pour une future itération.)*
+
+## 📂 Structure des Tests (`backend/src/tests/` et `__tests__`)
 
 | Fichier | Description |
 |---------|-------------|
-| `sanity.test.ts` | **Smoke Test**. Vérifie juste que Jest fonctionne (1+1=2) et que le serveur démarre. |
-| `auth.test.ts` | **Tests d'intégration**. Vérifie le flux complet d'inscription (`/register`) et de connexion (`/login`). |
+| `backend/src/tests/sanity.test.ts` | **Smoke Test**. Vérifie juste que Jest fonctionne (1+1=2) et que l'environnement est sain. |
+| `backend/src/tests/auth.test.ts` | **Tests d'utilitaires**. Vérifie le chiffrement des mots de passe et la génération de tokens. |
+| `backend/src/__tests__/newsFilter.test.ts` | **Test Unitaire Métier**. Vérifie que le filtrage des articles par titre ou source fonctionne correctement. |
 
-## 📝 Exemple de Test
+## 📝 Exemple de Test (Filtrage)
 
-Voici comment est structuré un test d'API classique avec Supertest :
+Voici un exemple réel tiré du projet (`newsFilter.test.ts`) :
 
 ```typescript
-import request from "supertest";
-import app from "../index";
-
-describe("POST /api/auth/register", () => {
-  it("devrait créer un nouvel utilisateur", async () => {
-    const res = await request(app)
-      .post("/api/auth/register")
-      .send({
-        email: "test@example.com",
-        password: "password123",
-        name: "Test User"
-      });
-    
-    expect(res.status).toBe(201);
-    expect(res.body).toHaveProperty("token");
-  });
+test("filtre sur le titre", () => {
+  const res = filterArticles(data, "politique");
+  expect(res).toHaveLength(1);
+  expect(res[0].title).toContain("Politique");
 });
 ```
 
 ## ➕ Ajouter un nouveau test
 
-1.  Créez un fichier `monfeature.test.ts` dans `backend/src/tests/`.
-2.  Importez `supertest` et `app`.
-3.  Écrivez vos blocs `describe` et `it`.
-4.  Relancez `make test_unit`.
+1.  Créez un fichier `.test.ts` dans `backend/src/__tests__/`.
+2.  Écrivez vos tests avec la syntaxe `describe` et `it` (ou `test`).
+3.  Relancez `make test_unit`.
