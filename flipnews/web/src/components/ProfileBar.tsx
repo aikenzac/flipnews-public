@@ -158,6 +158,7 @@ export default function ProfileBar({
       {isEditing && (
         <form
           onSubmit={handleSave}
+          className="profile-dropdown-form"
           style={{
             position: "absolute",
             right: "1rem",
@@ -168,7 +169,7 @@ export default function ProfileBar({
             border: "1px solid var(--border)",
             boxShadow: "var(--shadow-soft)",
             minWidth: "260px",
-            zIndex: 10
+            zIndex: 100
           }}
         >
           <div

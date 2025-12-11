@@ -117,7 +117,8 @@ export async function uploadAvatar(
 export async function searchNews(
   q: string,
   page: number,
-  limit: number
+  limit: number,
+  category?: string
 ): Promise<{
   articles: any[];
   total: number;
@@ -128,6 +129,7 @@ export async function searchNews(
   if (q) params.set("q", q);
   params.set("page", String(page));
   params.set("limit", String(limit));
+  if (category && category !== "ALL") params.set("category", category);
 
   const r = await fetch(API + "/api/news?" + params.toString());
   return r.json();
@@ -165,6 +167,7 @@ export async function getSources(): Promise<{ sources: any[] }> {
 export async function createSource(input: {
   name: string;
   rssUrl: string;
+  category?: string;
   enabled?: boolean;
 }): Promise<{ source: any; message?: string }> {
   const r = await fetch(API + "/api/sources", {
@@ -173,6 +176,7 @@ export async function createSource(input: {
     body: JSON.stringify({
       name: input.name,
       url: input.rssUrl,
+      category: input.category,
       enabled: input.enabled ?? true
     })
   });
@@ -181,12 +185,13 @@ export async function createSource(input: {
 
 export async function updateSourceApi(
   id: string,
-  changes: { name?: string; rssUrl?: string; enabled?: boolean }
+  changes: { name?: string; rssUrl?: string; enabled?: boolean; category?: string }
 ): Promise<{ source?: any; message?: string }> {
   const body: any = {};
   if (changes.name !== undefined) body.name = changes.name;
   if (changes.rssUrl !== undefined) body.url = changes.rssUrl;
   if (changes.enabled !== undefined) body.enabled = changes.enabled;
+  if (changes.category !== undefined) body.category = changes.category;
 
   const r = await fetch(API + "/api/sources/" + id, {
     method: "PUT",

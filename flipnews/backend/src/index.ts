@@ -8,6 +8,7 @@ import newsRoutes from "./routes/news";
 import sourcesRoutes from "./routes/sources";
 import favoritesRoutes from "./routes/favorites";
 import adminRoutes from "./routes/admin";
+import themesRoutes from "./routes/themes";
 
 dotenv.config();
 
@@ -24,6 +25,7 @@ app.use("/api/auth", authRoutes);
 app.use("/api/news", newsRoutes);        // GET /api/news
 app.use("/api", sourcesRoutes);          // /api/sources
 app.use("/api", favoritesRoutes);        // /api/favorites
+app.use("/api", themesRoutes);           // /api/themes (defined inside router)
 app.use("/api/admin", adminRoutes);
 
 const port = process.env.PORT || 4000;

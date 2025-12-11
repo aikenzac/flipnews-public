@@ -19,6 +19,7 @@ export default function SourcesManager() {
   const [sources, setSources] = useState<Source[]>([]);
   const [name, setName] = useState("");
   const [rssUrl, setRssUrl] = useState("");
+  const [category, setCategory] = useState("");
   const [loading, setLoading] = useState(false);
 
   async function load() {
@@ -36,9 +37,10 @@ export default function SourcesManager() {
     e.preventDefault();
     if (!name || !rssUrl) return;
 
-    await createSource({ name, rssUrl, enabled: true });
+    await createSource({ name, rssUrl, category: category || "Général", enabled: true });
     setName("");
     setRssUrl("");
+    setCategory("");
     load();
   }
 
@@ -103,6 +105,16 @@ export default function SourcesManager() {
     reader.readAsText(file);
   }
 
+  // Sort by category then name
+  const grouped: Record<string, Source[]> = {};
+  sources.forEach(s => {
+    const cat = (s as any).category || "Général";
+    if (!grouped[cat]) grouped[cat] = [];
+    grouped[cat].push(s);
+  });
+
+  const sortedCategories = Object.keys(grouped).sort();
+
   return (
     <div>
       <h2>Sources</h2>
@@ -112,19 +124,31 @@ export default function SourcesManager() {
         <input type="file" id="import-src-csv" style={{ display: 'none' }} accept=".csv" onChange={handleImportCsv} />
       </div>
 
-      <form onSubmit={handleAdd} style={{ marginBottom: "1rem" }}>
+      <form onSubmit={handleAdd} style={{ marginBottom: "1rem", display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
         <input
           type="text"
           placeholder="Nom de la source"
           value={name}
           onChange={(e) => setName(e.target.value)}
+          required
         />
         <input
           type="text"
           placeholder="URL du flux RSS"
           value={rssUrl}
           onChange={(e) => setRssUrl(e.target.value)}
+          required
         />
+        <input
+          type="text"
+          placeholder="Catégorie (ex: Tech, Sport)"
+          value={category}
+          onChange={(e) => setCategory(e.target.value)}
+          list="categories-list"
+        />
+        <datalist id="categories-list">
+          {sortedCategories.map(c => <option key={c} value={c} />)}
+        </datalist>
         <button type="submit">Ajouter</button>
       </form>
 
@@ -133,46 +157,51 @@ export default function SourcesManager() {
       ) : sources.length === 0 ? (
         <p>Aucune source configurée.</p>
       ) : (
-        <table
-          style={{
-            width: "100%",
-            borderCollapse: "collapse",
-            fontSize: "0.9rem"
-          }}
-        >
-          <thead>
-            <tr>
-              <th style={{ textAlign: "left" }}>Nom</th>
-              <th style={{ textAlign: "left" }}>Flux RSS</th>
-              <th style={{ textAlign: "left" }}>Activé</th>
-              <th style={{ textAlign: "left" }}>Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {sources.map((s) => (
-              <tr key={s.id}>
-                <td>{s.name}</td>
-                <td>{s.rssUrl}</td>
-                <td>{s.enabled ? "Oui" : "Non"}</td>
-                <td>
-                  <button
-                    type="button"
-                    onClick={() => toggleEnabled(s)}
-                    style={{ marginRight: "0.5rem" }}
-                  >
-                    {s.enabled ? "Désactiver" : "Activer"}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleDelete(s.id)}
-                  >
-                    Supprimer
-                  </button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <div>
+          {sortedCategories.map(cat => (
+            <div key={cat} style={{ marginBottom: '2rem' }}>
+              <h3 style={{ borderBottom: '1px solid var(--border)', paddingBottom: '0.5rem', marginBottom: '0.5rem' }}>{cat}</h3>
+              <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "0.9rem" }}>
+                <thead>
+                  <tr>
+                    <th style={{ textAlign: "left", width: '30%' }}>Nom</th>
+                    <th style={{ textAlign: "left", width: '40%' }}>Flux RSS</th>
+                    <th style={{ textAlign: "left", width: '10%' }}>Activé</th>
+                    <th style={{ textAlign: "left", width: '20%' }}>Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {grouped[cat].map(s => (
+                    <tr key={s.id} style={{ borderBottom: '1px solid var(--border)' }}>
+                      <td style={{ padding: '0.5rem' }}>{s.name}</td>
+                      <td style={{ padding: '0.5rem', maxWidth: '300px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                        {s.rssUrl}
+                      </td>
+                      <td style={{ padding: '0.5rem' }}>{s.enabled ? "Oui" : "Non"}</td>
+                      <td style={{ padding: '0.5rem' }}>
+                        <button
+                          type="button"
+                          onClick={() => toggleEnabled(s)}
+                          style={{ marginRight: "0.5rem" }}
+                          className="secondary"
+                        >
+                          {s.enabled ? "Désactiver" : "Activer"}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDelete(s.id)}
+                          style={{ background: '#ef4444', color: 'white', border: 'none' }}
+                        >
+                          ×
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ))}
+        </div>
       )}
     </div>
   );

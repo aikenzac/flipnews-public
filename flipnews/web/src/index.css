@@ -176,7 +176,7 @@ body {
   background: var(--bg-card);
   padding: 1rem;
   border-radius: 8px;
-  box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
   min-width: 150px;
   text-align: center;
   display: flex;
@@ -203,8 +203,24 @@ body {
 
 .news-list {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  /* Default to user selection, fallback to 1 */
+  grid-template-columns: repeat(var(--columns, 1), 1fr);
   gap: 1rem;
+}
+
+/* Force responsive layout regardless of user selection */
+@media (max-width: 1024px) {
+  .news-list {
+    /* Tablet: Max 3 columns, or user selection if lower */
+    grid-template-columns: repeat(min(3, var(--columns, 1)), 1fr);
+  }
+}
+
+@media (max-width: 640px) {
+  .news-list {
+    /* Mobile: Force 1 column for readability */
+    grid-template-columns: 1fr !important;
+  }
 }
 
 .news-card {
@@ -324,3 +340,62 @@ button.secondary {
     gap: 0.5rem;
   }
 }
+
+@media (max-width: 640px) {
+
+  /* Mobile Toolbar Optimization */
+  .news-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.75rem;
+  }
+
+  .news-toolbar>div {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+  }
+
+  input,
+  select,
+  button {
+    width: 100%;
+    min-height: 40px;
+    /* Better touch target */
+  }
+
+  /* Stack tabs on mobile */
+  .app-tabs {
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  /* Profile Bar on Mobile */
+  .profile-bar {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.75rem;
+    width: 100%;
+  }
+
+  .header-right {
+    width: 100%;
+    justify-content: space-between;
+    margin-top: 0.5rem;
+  }
+
+  /* Fix Profile Dropdown on Mobile */
+  .profile-dropdown-form {
+    position: fixed !important;
+    top: 50% !important;
+    left: 50% !important;
+    transform: translate(-50%, -50%) !important;
+    right: auto !important;
+    width: 90% !important;
+    max-width: 320px !important;
+    box-shadow: 0 0 0 100vmax rgba(0, 0, 0, 0.5) !important;
+    /* Dim background */
+  }
+}
+
+```

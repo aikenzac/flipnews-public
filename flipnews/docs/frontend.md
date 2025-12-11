@@ -1,31 +1,67 @@
-# Documentation Frontend - FlipNews
+# 🎨 Documentation Frontend
 
-## Architecture
-Le frontend est une Single Page Application (SPA) construite avec **React** (Vite + TypeScript).
+Cette documentation décrit l'architecture et le fonctionnement du frontend React.
 
-## Structure des Dossiers (`web/src`)
-- `components/` : Composants UI réutilisables (NewsList, ProfileBar, Widgets...).
-- `types/` : Définitions TypeScript partagées (User, etc.).
-- `api.ts` : Centralisation des appels API vers le backend.
-- `App.tsx` : Composant racine, gestion du routing (via état simple pour l'instant) et du layout.
+## 🏗 Stack Technique
 
-## Fonctionnalités Clés
-### Gestion de l'Authentification
-- Le token JWT est stocké dans le `localStorage`.
-- L'état `auth` dans `App.tsx` pilote l'affichage (Login vs App).
+| Technologie | Usage |
+|-------------|-------|
+| **React 18** | Bibliothèque UI avec Hooks |
+| **Vite** | Build tool ultra-rapide |
+| **TypeScript** | Typage statique robuste |
+| **CSS Modules** | Styles scopés et variables CSS pour le theming |
+| **Axios/Fetch** | Communication API |
 
-### Affichage des News
-- `NewsList.tsx` récupère les articles depuis l'API backend.
-- Supporte le tri (date, titre) et le filtrage par source.
+## 📐 Architecture (`web/src`)
 
-### Widgets
-- **Météo** : `WeatherWidget.tsx` (API OpenMeteo).
-- **Horloge** : `ClockWidget.tsx`.
+```
+src/
+├── components/       # Blocs UI réutilisables
+│   ├── NewsList.tsx  # Affichage principal + Filtres
+│   ├── Widgets/      # Widgets (Crypto, Météo...)
+│   └── ...
+├── types/           # Interfaces TypeScript partagées
+├── api.ts           # Client API centralisé
+├── App.tsx          # Point d'entrée + Routing basique
+└── index.css        # Styles globaux + Thèmes
+```
 
-### Administration
-- `AdminDashboard.tsx` : Interface réservée aux utilisateurs ayant le rôle `ADMIN`.
-- Permet de voir les stats, gérer les utilisateurs et modérer les sources.
+## 📱 Responsivité & Layout
 
-## Styles
-- CSS pur (`index.css`) avec utilisation de variables CSS pour le thème (Clair/Sombre).
-- Design responsive "Glassmorphism".
+L'application utilise un layout **Grid CSS** adaptatif :
+
+1.  **Desktop** : Grid configurable par l'utilisateur (de 1 à 8 colonnes).
+2.  **Tablette** (< 1024px) : Maximum 3 colonnes forcées.
+3.  **Mobile** (< 640px) : 
+    - 1 seule colonne forcée.
+    - La **Toolbar** passe en affichage vertical.
+    - Le **Header** empile le logo et le profil.
+    - Les **Modales** (ex: profil) sont centrées et "dimmées".
+
+## 🧩 Composants Clés
+
+### `NewsList.tsx`
+Cœur de l'application. Gère :
+- **État local** : `news`, `page`, `loading`, `filters`.
+- **Filtres** : Catégorie, Source, Recherche.
+- **Pagination** : Naviguer page par page.
+- **Layout Dynamique** : Calcule la taille des images selon le nombre de colonnes.
+
+### `ProfileBar.tsx`
+Gestion de l'utilisateur :
+- Affiche l'avatar.
+- Ouvre une modale pour modifier profil/password.
+- Gère l'upload d'avatar (vers backend `multer`).
+
+## 🛠 Commandes Utiles
+
+```bash
+# Lancer le serveur de dev
+npm run dev
+
+# Typer check
+npm run type-check
+
+# Builder pour la prod
+npm run build
+```

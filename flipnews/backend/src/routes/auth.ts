@@ -67,6 +67,7 @@ router.post("/register", async (req, res) => {
       name: user.name,
       avatarUrl: user.avatarUrl,
       theme: user.theme,
+      role: user.role,
     },
   });
 });
@@ -98,6 +99,7 @@ router.post("/login", async (req, res) => {
       name: user.name,
       avatarUrl: user.avatarUrl,
       theme: user.theme,
+      role: user.role,
     },
   });
 });
@@ -118,6 +120,7 @@ router.get("/me", auth, async (req: AuthRequest, res) => {
     name: user.name,
     avatarUrl: user.avatarUrl,
     theme: user.theme,
+    role: user.role,
   });
 });
 
@@ -140,6 +143,7 @@ router.put("/profile", auth, async (req: AuthRequest, res) => {
     name: user.name,
     avatarUrl: user.avatarUrl,
     theme: user.theme,
+    role: user.role,
   });
 });
 

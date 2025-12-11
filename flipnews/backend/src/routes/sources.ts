@@ -18,7 +18,7 @@ router.get("/sources", auth, async (req: AuthRequest, res) => {
 
 // CREATE SOURCE
 router.post("/sources", auth, async (req: AuthRequest, res) => {
-  const { name, url } = req.body;
+  const { name, url, category } = req.body;
 
   if (!name || !url) {
     return res.status(400).json({ message: "Nom et URL requis" });
@@ -28,6 +28,7 @@ router.post("/sources", auth, async (req: AuthRequest, res) => {
     data: {
       name,
       url,
+      category: category || "Général",
       ownerId: req.user!.id
     }
   });
@@ -38,11 +39,11 @@ router.post("/sources", auth, async (req: AuthRequest, res) => {
 // UPDATE SOURCE
 router.put("/sources/:id", auth, async (req: AuthRequest, res) => {
   const id = Number(req.params.id);
-  const { name, url, enabled } = req.body;
+  const { name, url, enabled, category } = req.body;
 
   const updated = await prisma.source.update({
     where: { id },
-    data: { name, url, enabled }
+    data: { name, url, enabled, category }
   });
 
   res.json(updated);

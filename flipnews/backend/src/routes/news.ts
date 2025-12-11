@@ -99,9 +99,16 @@ router.get("/", async (req, res) => {
   const limit = parseInt(req.query.limit as string) || 20;
 
   try {
+    const category = (req.query.category as string) || "";
+
     // 1. Récupération des sources depuis la DB
+    const whereClause: any = { enabled: true };
+    if (category && category !== "ALL") {
+      whereClause.category = category;
+    }
+
     let sources = await prisma.source.findMany({
-      where: { enabled: true },
+      where: whereClause,
       orderBy: { name: "asc" },
     });
 

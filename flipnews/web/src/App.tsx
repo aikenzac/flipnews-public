@@ -9,7 +9,10 @@ import SourcesManager from "./components/SourcesManager";
 import FavoritesList from "./components/FavoritesList";
 import WeatherWidget from "./components/WeatherWidget";
 import ClockWidget from "./components/ClockWidget";
+import CryptoWidget from "./components/CryptoWidget";
+import PomodoroWidget from "./components/PomodoroWidget";
 import AdminDashboard from "./components/AdminDashboard";
+import ThemeEditor from "./components/ThemeEditor";
 import { User } from "./types/user";
 
 interface AuthState {
@@ -17,7 +20,7 @@ interface AuthState {
   user: User | null;
 }
 
-type ViewMode = "news" | "sources" | "favorites" | "admin";
+type ViewMode = "news" | "sources" | "favorites" | "admin" | "themes";
 
 export default function App() {
   const [auth, setAuth] = useState<AuthState>(() => {
@@ -74,6 +77,8 @@ export default function App() {
         <div className="widgets-container">
           <WeatherWidget />
           <ClockWidget />
+          <CryptoWidget />
+          <PomodoroWidget />
         </div>
 
         <div className="app-tabs">
@@ -107,6 +112,13 @@ export default function App() {
           >
             Sources
           </button>
+          <button
+            type="button"
+            className={"app-tab " + (view === "themes" ? "app-tab--active" : "")}
+            onClick={() => setView("themes")}
+          >
+            Thèmes
+          </button>
           {auth.user.role === "ADMIN" && (
             <button
               type="button"
@@ -139,6 +151,8 @@ export default function App() {
         )}
 
         {view === "sources" && <SourcesManager />}
+
+        {view === "themes" && <ThemeEditor />}
 
         {view === "admin" && auth.user.role === "ADMIN" && <AdminDashboard />}
       </div>

@@ -28,50 +28,62 @@ Elle combine :
 # 🚀 Stack Technique
 
 ### **Frontend**
-- React
-- Vite
-- TypeScript
-- CSS modules / thèmes personnalisés
+![React](https://img.shields.io/badge/React-20232A?style=for-the-badge&logo=react&logoColor=61DAFB)
+![Vite](https://img.shields.io/badge/Vite-B73BFE?style=for-the-badge&logo=vite&logoColor=FFD62E)
+![TypeScript](https://img.shields.io/badge/TypeScript-007ACC?style=for-the-badge&logo=typescript&logoColor=white)
+
+- CSS Modules & Variables
 - Fetch API
 
 ### **Backend**
-- Node.js + Express
-- rss-parser
-- cheerio (extraction d’images)
-- multer (upload avatar)
-- JSON Stores (users / sources)
-- JWT (auth)
-- CORS
+![NodeJS](https://img.shields.io/badge/Node.js-43853D?style=for-the-badge&logo=node.js&logoColor=white)
+![Express](https://img.shields.io/badge/Express.js-404D59?style=for-the-badge)
+![Prisma](https://img.shields.io/badge/Prisma-3982CE?style=for-the-badge&logo=Prisma&logoColor=white)
+![SQLite](https://img.shields.io/badge/SQLite-07405E?style=for-the-badge&logo=sqlite&logoColor=white)
+
+- **Auth** : JWT + BCrypt
+- **Parsing** : rss-parser
+- **Upload** : Multer
 
 ### **DevOps**
-- Docker
-- docker-compose
-- Multi-service architecture
+![Docker](https://img.shields.io/badge/Docker-2CA5E0?style=for-the-badge&logo=docker&logoColor=white)
 
 ---
 
 # 🧩 Fonctionnalités
 
-| Fonction | Statut |
-|---------|--------|
-| Authentification | ✅ |
-| Persist session | ✅ |
-| Avatar (upload + preview) | ✔️ |
-| CRUD sources RSS | ✔️ |
-| Parsing RSS multi-sites | ✔️ |
-| Fallback images | ✔️ |
-| Recherche serveur | ✔️ |
-| Multi-thèmes | ✔️ |
-| Responsive | en cours |
-| Migration SQL | futur |
+## 👤 Utilisateur
+- **Authentification** (Inscription/Connexion) sécurisée.
+- **Profil** : Modification nom/email/password.
+- **Avatar** : Upload et crop d'image de profil.
+
+## 📰 Fil d'Actualité
+- **Agrégation** : Récupération multi-sources RSS en temps réel.
+- **Filtrage** : Par Catégorie (Tech, Sport...) et par Source.
+- **Recherche** : Instantanée sur les titres.
+- **Pagination & Tri** : Contrôle du nombre d'articles et de l'ordre.
+- **Layout Dynamique** : Grille modifiable (1 à 8 colonnes) avec redimensionnement auto.
+
+## 📱 Widgets & Dashboard
+- **Météo** (OpenMeteo).
+- **Crypto** (Bitcoin, Ethereum, Solana).
+- **Pomodoro** (Minuteur de focus).
+- **Horloge** temps réel.
+
+## 🎨 Personnalisation
+- **6 Thèmes** inclus (Dark, Light, Retro, Neon 80s...).
+- **Interface Responsive** (Mobile, Tablette, Desktop).
+
 
 ---
 
 # 📚 Documentation Complète
 
-Consulte :
-- `architecture.md`
-- `backend.md`
-- `search.md`
-- `database.md`
-- `errors.md`
+Consultez le dossier `/docs` pour les détails techniques :
+
+- [Frontend & UI](docs/frontend.md)
+- [Backend API](docs/backend.md)
+- [Base de Données](docs/database.md)
+- [Système de Widgets](docs/widgets.md)
+- [Thèmes CSS](docs/theme.md)
+- [Architecture](docs/architecture.md)

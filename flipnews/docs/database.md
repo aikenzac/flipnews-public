@@ -1,81 +1,60 @@
-Le backend utilise Express et TypeScript pour fournir une API claire et robuste.
+# 🗄️ Documentation Base de Données
 
----
+Le projet utilise **SQLite** en développement (facilement portable vers PostgreSQL) géré par l'ORM **Prisma**.
 
-# 📌 1. Structure des routes
+## 📊 Schéma de Données (`schema.prisma`)
 
-## 🔐 Auth
-- `POST /api/auth/register`
-- `POST /api/auth/login`
-- `GET /api/auth/me`
-- `PUT /api/auth/profile`
-- `POST /api/auth/avatar` (multer upload)
-- `DELETE /api/auth/delete`
+```mermaid
+erDiagram
+    User ||--o{ Favorite : has
+    User ||--o{ Source : created
+    
+    User {
+        String id PK
+        String email
+        String name
+        String password
+        String role
+        String avatarUrl
+    }
 
-### 🎯 Fonctionnement
-- Hash passwords (bcrypt)
-- JWT tokens
-- Stores JSON
-- Middleware auth (vérifie token)
+    Source {
+        String id PK
+        String name
+        String url
+        String category "New"
+        Boolean enabled
+        String userId FK
+    }
 
----
+    Favorite {
+        String id PK
+        String title
+        String url
+        String userId FK
+    }
+```
 
-# 📰 2. News — Parsing RSS + Extraction Images
+## 🛠 Utilisation de Prisma
 
-Route principale :
+Prisma est notre couche d'abstraction pour la base de données. Il gère les migrations et le typage.
 
-GET /api/news
+### Commandes Essentielles
 
-markdown
-Copier le code
+| Commande | Description |
+|----------|-------------|
+| `npx prisma generate` | Génère le client TypeScript après modif du schéma |
+| `npx prisma migrate dev` | Crée une migration SQL et l'applique (Dev) |
+| `npx prisma studio` | Ouvre une interface web pour explorer la BDD |
+| `npx prisma db seed` | Remplit la BDD avec les données initiales |
 
-Pipeline :
+### Comment tester la BDD ?
+Nous utilisons des fichiers de **tests d'intégration** (`backend/src/tests/`) qui intègrent une BDD SQLite en mémoire ou un fichier de test.
 
-1. Charger liste de sources dans `sources.json`
-2. Pour chaque flux :
-   - Récupération RSS via rss-parser
-   - Extraction première image via :
-     - `item.enclosure.url`
-     - ou regex HTML via cheerio
-   - Normalisation des champs
-3. Fusion + tri par date
-4. Application du moteur de recherche (si présent)
-5. Retour JSON final
-
----
-
-# 📡 3. Sources RSS — CRUD complet
-
-GET /api/sources
-POST /api/sources
-PUT /api/sources/:id
-DELETE /api/sources/:id
-
-bash
-Copier le code
-
-Modèle d’une source :
-
-```json
-{
-  "id": "lemonde",
-  "name": "Le Monde",
-  "url": "https://www.lemonde.fr/rss/une.xml",
-  "enabled": true
-}
-
-4. Utilisateurs — CRUD
-PUT /api/auth/profile    ← modifier email / nom / thème
-POST /api/auth/avatar    ← upload nouvel avatar
-DELETE /api/auth/delete  ← supprimer compte
-
-
-Stockage dans users.json :
-
-{
-  "id": "123",
-  "email": "test@test.com",
-  "password": "...hash...",
-  "avatar": "uploads/123.png",
-  "theme": "dark"
-}
+Exemple de test (`auth.test.ts`) :
+```typescript
+// Le test crée un User via PrismaClient
+const user = await prisma.user.create({ ... });
+expect(user.email).toBe("test@test.com");
+```
+Pour lancer les tests : `npm test` dans le dossier `backend`.

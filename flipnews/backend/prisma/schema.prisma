@@ -20,12 +20,23 @@ model User {
 
   favorites  Favorite[]
   sources    Source[]   @relation("UserSources")
+  themes     Theme[]
+}
+
+model Theme {
+  id        Int      @id @default(autoincrement())
+  name      String
+  colors    String   // JSON stringified { bg, text, primary ... }
+  user      User     @relation(fields: [userId], references: [id])
+  userId    Int
+  createdAt DateTime @default(now())
 }
 
 model Source {
   id        Int      @id @default(autoincrement())
   name      String
   url       String
+  category  String   @default("Général")
   enabled   Boolean  @default(true)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
