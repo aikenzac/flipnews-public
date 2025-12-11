@@ -89,32 +89,311 @@ body {
   color: var(--text);
 }
 
-/* Layout général */
-
+/* Global Layout */
 .app {
   min-height: 100vh;
+  background-color: var(--bg-app);
+  color: var(--text-primary);
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  transition: background-color 0.3s, color 0.3s;
   display: flex;
-  justify-content: center;
-  padding: 1rem;
+  flex-direction: column;
+  /* Vertical stack for Topbar layout */
 }
 
-.app-inner {
+/* Navbar Styling - Floating Pill Design */
+.navbar {
+  position: sticky;
+  top: 1rem;
+  /* Float from top */
+  z-index: 100;
+  background: rgba(255, 255, 255, 0.9);
+  backdrop-filter: blur(20px);
+  border: 1px solid rgba(0, 0, 0, 0.1);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+  width: 95%;
+  /* Not full width */
+  max-width: 1400px;
+  margin: 0 auto 2rem auto;
+  /* Center horizontal */
+  border-radius: 2rem;
+  /* Arrondie sur les pointes */
+}
+
+/* Force Light Theme look for Navbar elements as requested */
+[data-theme="dark"] .navbar {
+  background: rgba(255, 255, 255, 0.9);
+  /* Keep white-ish even in dark mode */
+}
+
+.navbar-container {
   width: 100%;
-  max-width: 1200px;
-}
-
-.app-header {
+  padding: 0 2rem;
+  height: 85px;
+  /* Even taller */
   display: flex;
   align-items: center;
   justify-content: space-between;
-  background: var(--bg-header);
-  padding: 0.75rem 1rem;
-  border-radius: 0.9rem;
-  margin-bottom: 1rem;
-  border: 1px solid var(--border);
-  box-shadow: var(--shadow-soft);
-  backdrop-filter: blur(14px);
 }
+
+.navbar-brand {
+  font-size: 1.8rem;
+  font-weight: 900;
+  letter-spacing: -1px;
+  background: linear-gradient(135deg, #111 0%, #333 100%);
+  /* Black gradient */
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  cursor: pointer;
+}
+
+/* Middle Menu */
+.navbar-menu {
+  display: flex;
+  gap: 0.5rem;
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.nav-link {
+  background: transparent;
+  border: none;
+  font-weight: 700;
+  color: #000000 !important;
+  /* Forces black text */
+  padding: 0.75rem 1.5rem;
+  border-radius: 2rem;
+  cursor: pointer;
+  transition: all 0.2s;
+  font-size: 1rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.nav-link:hover {
+  background-color: rgba(0, 0, 0, 0.05);
+  /* Light gray hover */
+  transform: scale(1.05);
+}
+
+.nav-link.active {
+  color: #fff !important;
+  /* Exception: Active is white on color */
+  background-color: #000;
+  /* Black active pill */
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+}
+
+/* Right Actions */
+.navbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+}
+
+/* Profile Dropdown Trigger */
+.profile-btn {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  background: transparent;
+  border: 1px solid transparent;
+  padding: 0.25rem;
+  border-radius: 3rem;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.profile-btn:hover {
+  background-color: rgba(0, 0, 0, 0.05);
+}
+
+.avatar-circle {
+  width: 52px;
+  /* Very large avatar as requested */
+  height: 52px;
+  border-radius: 50%;
+  background: #000;
+  color: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 1.2rem;
+  overflow: hidden;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.15);
+  border: 2px solid white;
+}
+
+.avatar-circle img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.profile-name-short {
+  font-weight: 800;
+  font-size: 1.1rem;
+  /* Bigger name */
+  color: #000000 !important;
+  /* Force black */
+}
+
+/* Profile Dropdown Content */
+.profile-dropdown-container {
+  position: relative;
+}
+
+.profile-dropdown {
+  position: absolute;
+  top: 120%;
+  right: 0;
+  width: 300px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.15);
+  padding: 1.5rem;
+  animation: slideDown 0.2s ease-out;
+}
+
+@keyframes slideDown {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.dropdown-header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  margin-bottom: 1rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.avatar-large {
+  width: 80px;
+  height: 80px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 2rem;
+  margin-bottom: 0.75rem;
+  position: relative;
+  cursor: pointer;
+  overflow: hidden;
+}
+
+.avatar-large img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.avatar-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  transition: opacity 0.2s;
+  font-size: 1.5rem;
+}
+
+.avatar-large:hover .avatar-overlay {
+  opacity: 1;
+}
+
+.dropdown-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.dropdown-item {
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  color: var(--text-primary);
+  border: none;
+  padding: 0.75rem;
+  border-radius: 0.5rem;
+  font-weight: 500;
+  transition: background 0.2s;
+}
+
+.dropdown-item:hover {
+  background: var(--bg-hover);
+}
+
+.dropdown-item.delete {
+  color: #f43f5e;
+}
+
+.dropdown-item.logout {
+  color: var(--text-muted);
+}
+
+.edit-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+/* Main Content Area */
+.main-content {
+  flex: 1;
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 2rem 1.5rem;
+}
+
+.content-header {
+  margin-bottom: 2rem;
+  text-align: center;
+}
+
+/* Responsive */
+@media (max-width: 900px) {
+  .navbar-container {
+    height: auto;
+    padding: 1rem;
+    flex-wrap: wrap;
+    gap: 1rem;
+  }
+
+  .navbar-menu {
+    position: static;
+    transform: none;
+    order: 3;
+    width: 100%;
+    overflow-x: auto;
+    padding-bottom: 0.5rem;
+    justify-content: center;
+  }
+
+  .navbar-actions {
+    /* Keep toggle and profile right */
+  }
+}
+
 
 .app-title {
   font-size: 1.5rem;
@@ -397,5 +676,3 @@ button.secondary {
     /* Dim background */
   }
 }
-
-```

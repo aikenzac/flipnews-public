@@ -4,7 +4,7 @@ import NewsList from "./components/NewsList";
 import SearchBar from "./components/SearchBar";
 import ThemeToggle from "./components/ThemeToggle";
 import AddNewsForm from "./components/AddNewsForm";
-import ProfileBar from "./components/ProfileBar";
+import Navbar from "./components/Navbar"; // New Navbar
 import SourcesManager from "./components/SourcesManager";
 import FavoritesList from "./components/FavoritesList";
 import WeatherWidget from "./components/WeatherWidget";
@@ -45,34 +45,46 @@ export default function App() {
     localStorage.removeItem("user");
   }
 
+  // Not logged in -> Simple Centered View
   if (!auth.token || !auth.user) {
     return (
-      <div className="app">
-        <div className="app-inner">
-          <div className="app-header">
-            <div className="app-title">FlipNews</div>
-            <ThemeToggle />
+      <div className="app" style={{ justifyContent: 'center', alignItems: 'center' }}>
+        <div className="login-container">
+          <div style={{ textAlign: "center", marginBottom: "2rem" }}>
+            <h1 className="brand-title" style={{ fontSize: "2.5rem" }}>FlipNews</h1>
+            <p>Votre veille d'information centralisée</p>
           </div>
-          <LoginForm onAuth={handleAuth} />
+          <ThemeToggle />
+          <div style={{ marginTop: "1rem" }}>
+            <LoginForm onAuth={handleAuth} />
+          </div>
         </div>
       </div>
     );
   }
 
+  // Logged in -> Dashboard Layout with Navbar
   return (
     <div className="app">
-      <div className="app-inner">
-        <div className="app-header">
-          <div className="app-title">FlipNews</div>
-          <div className="header-right">
-            <ThemeToggle />
-            <ProfileBar
-              user={auth.user}
-              onUserChange={(u) => setAuth({ ...auth, user: u })}
-              onLogout={handleLogout}
-            />
-          </div>
-        </div>
+      <Navbar
+        user={auth.user}
+        onUserChange={(u) => setAuth({ ...auth, user: u })}
+        onLogout={handleLogout}
+        currentView={view}
+        setView={setView}
+      />
+
+      <main className="main-content">
+        <header className="content-header">
+          <h1 className="content-title">
+            {view === "news" && "À la une"}
+            {view === "favorites" && "Mes Favoris"}
+            {view === "sources" && "Gestion des Sources"}
+            {view === "themes" && "Personnalisation"}
+            {view === "admin" && "Administration"}
+          </h1>
+          {/* Global Widgets Area could go here or remain in content */}
+        </header>
 
         <div className="widgets-container">
           <WeatherWidget />
@@ -81,81 +93,28 @@ export default function App() {
           <PomodoroWidget />
         </div>
 
-        <div className="app-tabs">
-          <button
-            type="button"
-            className={
-              "app-tab " +
-              (view === "news" ? "app-tab--active" : "")
-            }
-            onClick={() => setView("news")}
-          >
-            News
-          </button>
-          <button
-            type="button"
-            className={
-              "app-tab " +
-              (view === "favorites" ? "app-tab--active" : "")
-            }
-            onClick={() => setView("favorites")}
-          >
-            Favoris
-          </button>
-          <button
-            type="button"
-            className={
-              "app-tab " +
-              (view === "sources" ? "app-tab--active" : "")
-            }
-            onClick={() => setView("sources")}
-          >
-            Sources
-          </button>
-          <button
-            type="button"
-            className={"app-tab " + (view === "themes" ? "app-tab--active" : "")}
-            onClick={() => setView("themes")}
-          >
-            Thèmes
-          </button>
-          {auth.user.role === "ADMIN" && (
-            <button
-              type="button"
-              className={
-                "app-tab " +
-                (view === "admin" ? "app-tab--active" : "")
-              }
-              onClick={() => setView("admin")}
-              style={{ background: "#e11d48", color: "white", borderColor: "#e11d48" }}
-            >
-              Admin
-            </button>
+        <div className="view-content">
+          {view === "news" && (
+            <>
+              <div style={{ marginBottom: "2rem", display: "flex", gap: "1rem" }}>
+                <SearchBar onSearch={(q) => setQuery(q)} />
+              </div>
+              <div style={{ marginBottom: "2rem" }}>
+                <AddNewsForm />
+              </div>
+              <NewsList query={query} />
+            </>
           )}
+
+          {view === "favorites" && <FavoritesList />}
+
+          {view === "sources" && <SourcesManager />}
+
+          {view === "themes" && <ThemeEditor />}
+
+          {view === "admin" && auth.user.role === "ADMIN" && <AdminDashboard />}
         </div>
-
-        {view === "news" && (
-          <>
-            <SearchBar onSearch={(q) => setQuery(q)} />
-            <AddNewsForm />
-            <h2>Actualités</h2>
-            <NewsList query={query} />
-          </>
-        )}
-
-        {view === "favorites" && (
-          <>
-            <h2>Mes Favoris</h2>
-            <FavoritesList />
-          </>
-        )}
-
-        {view === "sources" && <SourcesManager />}
-
-        {view === "themes" && <ThemeEditor />}
-
-        {view === "admin" && auth.user.role === "ADMIN" && <AdminDashboard />}
-      </div>
+      </main>
     </div>
   );
 }
