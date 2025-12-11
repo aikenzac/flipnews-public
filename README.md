@@ -86,4 +86,5 @@ Consultez le dossier `/docs` pour les détails techniques :
 - [Base de Données](docs/database.md)
 - [Système de Widgets](docs/widgets.md)
 - [Thèmes CSS](docs/theme.md)
+- [Tests Unitaires](docs/tests.md)
 - [Architecture](docs/architecture.md)
