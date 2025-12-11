@@ -1,112 +1,85 @@
-# 🚀 Plan de Mise en Production - FlipNews
+# 🎓 Planification de Déploiement (Objectif Soutenance)
 
-Ce document détaille la stratégie technique pour le déploiement de l'application **FlipNews** en environnement de production. L'objectif est de garantir performance, sécurité et maintenabilité.
+Ce document trace la route pour la mise en ligne de **FlipNews** en vue du rendu final et de la soutenance. L'objectif est de montrer que nous maîtrisons la chaîne de déploiement (DevOps) et d'avoir une URL fonctionnelle à présenter au jury.
 
 ---
 
-## 🏗️ 1. Stack Technique de Production
+## 🛠 1. Stack Technique Visée
 
-L'application repose sur une architecture conteneurisée moderne.
+L'idée est de rester sur ce qu'on a appris en cours tout en poussant un peu plus loin pour les points bonus.
 
-| Couche | Technologie | Rôle |
+| Module | Choix Technique | Pourquoi ? |
 | :--- | :--- | :--- |
-| **Frontend** | **React 18 + Vite** | Interface utilisateur (SPA). Servi via Nginx ou Caddy en prod. |
-| **Backend** | **Node.js + Express (TS)** | API RESTful, gestion de la logique métier. |
-| **Base de données** | **PostgreSQL 16** | Stockage relationnel persistant (via Docker Volume). |
-| **ORM** | **Prisma** | Interface type-safe avec la base de données. |
-| **Proxy** | **Traefik / Nginx** | Gestion SSL, routing et load balancing. |
+| **Frontend** | React + Vite | C'est rapide et c'est ce qu'on utilise en dev. On va build le statique (`npm run build`). |
+| **Backend** | Node.js / Express | Simple à déployer. |
+| **BDD** | PostgreSQL | Plus robuste que SQLite, standard dans l'industrie. |
+| **Docker** | Docker Compose | **Obligatoire pour le projet**. Permet de tout lancer d'un coup sur le serveur. |
 
 ---
 
-## ☁️ 2. Infrastructure & Hébergement
+## ☁️ 2. Hébergement & Infrastructure
 
-### 🖥️ Serveur Privé Virtuel (VPS)
-Pour un contrôle total sur Docker et les coûts, l'usage d'un VPS Linux est recommandé plutôt que du PaaS (Platform as a Service).
+On ne vise pas la performance industrielle pour des milliers de clients, mais quelque chose de stable pour la démo.
 
-*   **Fournisseurs recommandés** : Hetzner (Cloud), OVHPublic Cloud, ou DigitalOcean.
-*   **Système d'exploitation** : Ubuntu 22.04 LTS ou Debian 12 (Bookworm).
+### Option privilégiée : VPS (Virtual Private Server)
+On compte prendre un petit VPS pas cher (type OVH kimsufi ou l'offre GitHub Student Pack avec DigitalOcean/Azure) pour avoir un accès **Linux complet** (SSH).
 
-### ⚙️ Dimensionnement Recommandé
-Pour supporter FlipNews avec ~500-1000 utilisateurs actifs quotidiens :
+*   **OS** : Ubuntu ou Debian (car on est à l'aise avec les commandes `apt` et la gestion des droits).
+*   **Ressources visées** : 2 vCPU / 4 Go RAM (le minimum pour faire tourner les conteneurs Docker sans que ça swap trop).
 
-| Ressource | Minimum Vital | **Recommandé (Confort)** |
-| :--- | :--- | :--- |
-| **CPU** | 1 vCore | **2 vCores** (gestion des websockets/RSS parsing) |
-| **RAM** | 2 Go | **4 Go** (PostgreSQL + Node gourmands) |
-| **Espace Disque** | 20 Go SSD | **40 Go NVMe** (Logs, DB, Backups locaux) |
-| **Bande passante** | 1 TB/mois | **Illimité / 20 TB** |
+### Pourquoi pas Vercel/Netlify ?
+C'est super pour le front, mais comme on a un backend custom et une base de données avec Docker, un VPS nous permet de tout gérer au même endroit et de montrer nos compétences en **administration système** (configurer Nginx, pare-feu, etc.).
 
 ---
 
-## 🐳 3. Stratégie Docker & Conteneurs
+## � 3. Stratégie Docker & Déploiement
 
-En production, nous n'utilisons `dev` mode. L'architecture Docker Compose doit évoluer.
+Le but est d'avoir un fichier `docker-compose.prod.yml` propre.
 
-### 📦 Conteneurs
-
-1.  **`flipnews-frontend`**
-    *   *Build multistage* : Compilation du React (`npm run build`) -> Image finale Nginx Alpine qui sert uniquement les fichiers statiques HTML/JS/CSS.
-    *   *Poids estimé* : ~20 Mo.
-2.  **`flipnews-backend`**
-    *   Image Node.js Alpine optimisée.
-    *   Variables d'environnement injectées secrètement.
-3.  **`flipnews-db` (Postgres)**
-    *   Volume monté sur le disque hôte (`/var/lib/docker/volumes/...`) pour la persistance des données.
-4.  **`flipnews-proxy` (Reverse Proxy)**
-    *   Point d'entrée unique (Port 80/443).
-    *   Gère automatiquement les certificats SSL (HTTPS).
+1.  **Frontend** :
+    *   On ne va pas utiliser le serveur de dev (Vite).
+    *   On va créer une image Docker qui utilise **Nginx** (super léger) pour servir les fichiers compilés.
+    *   *Intérêt pédago* : Apprendre le "Multi-stage build".
+2.  **Backend** :
+    *   Image Node classique.
+3.  **Base de données** :
+    *   Image officielle Postgres.
+    *   **Important** : Bien configurer le volume docker (`-v`) pour ne pas perdre les données si on redémarre le conteneur pendant la démo.
 
 ---
 
-## 🌐 4. Domaine & Réseau
+## 🌐 4. Domaine & Accès
 
-### 🏷️ Nom de Domaine
-*   **Registrar recommandé** : Porkbun, Namecheap ou Cloudflare (prix coûtant).
-*   **Configuration DNS** :
-    *   Record `A` (`@`) -> IP du VPS.
-    *   Record `CNAME` (`www`) -> `flipnews.com`.
-    *   Record `CNAME` (`api`) -> `flipnews.com` (si API sur sous-domaine).
+Pour la classe, l'idéal est d'avoir une "vraie" URL et pas juste une IP.
 
-### 🔒 SSL/TLS (HTTPS)
-*   Utilisation de **Let's Encrypt** automatisée via Traefik ou Certbot.
-*   Renouvellement automatique tous les 60 jours.
-*   Redirection forcée HTTP -> HTTPS.
+*   **Nom de domaine** : On va essayer de trouver un `.tech` ou `.me` pas cher (ou via le GitHub Student Pack). Ex: `flipnews-project.tech`.
+*   **SSL (Cadenas vert)** : C'est un gros plus pour la note. On va essayer de mettre en place **LetsEncrypt** (via Certbot ou Traefik) pour avoir du HTTPS. Ça montre qu'on sait sécuriser les échanges.
 
 ---
 
-## 💾 5. Espace Disque & Sauvegardes
+## 💾 5. Sauvegarde (Au cas où...)
 
-L'espace disque est critique car les logs et la base de données grossissent avec le temps.
+Comme c'est un projet scolaire, on n'a pas besoin de rétention sur 10 ans.
 
-### Partitionnement estimé (sur 40 Go)
-*   **OS & Système** : 8 Go
-*   **Images Docker** : 3 Go
-*   **Base de Données (Data)** : 5 Go (prévision 1 an)
-*   **Logs** : 2 Go (avec rotation automatique)
-*   **Assets Utilisateurs (Uploads)** : 10 Go
-*   *Marge de sécurité* : ~12 Go
-
-### 🛡️ Stratégie de Backup
-1.  **Backup BDD** : Dump SQL quotidien via script cron (`pg_dump`).
-2.  **Stockage distant** : Envoi chiffré des dumps vers stockage objet externe (AWS S3, Scaleway Object Storage) pour survivre au crash du VPS.
-3.  **Rétention** : Garder les 7 derniers jours + 1 par semaine sur 1 mois.
+*   **Plan** : Faire un script simple (`dump.sh`) qu'on lance à la main avant de faire des grosses modifs, pour pouvoir restaurer la base si on casse tout la veille de la soutenance.
 
 ---
 
-## 🗓️ 6. CI/CD & Déploiement
+## 🗓️ 6. Pipeline CI/CD (Bonus)
 
-Automatisation via **GitHub Actions**.
+Si on a le temps, on aimerait mettre en place une GitHub Action simple :
 
-1.  **Push sur `main`** : Déclenche les tests unitaires (`make test_unit`).
-2.  **Build Docker** : Si tests OK, construction des images et push sur Docker Hub ou GHCR (GitHub Container Registry).
-3.  **Deploy** : Connexion SSH au VPS, `docker compose pull` et `docker compose up -d`.
+1.  Quand on push sur `main`.
+2.  Ça lance les tests (`make test_unit`).
+3.  Si ça passe, on est contents (badge vert sur le repo).
+
+*(Le déploiement automatique sur le serveur serait le top, mais déjà l'intégration continue validerait la qualité du code).*
 
 ---
 
-> [!IMPORTANT]
-> **Coût Estimé Mensuel**
-> *   VPS : ~6-10 €
-> *   Nom de domaine : ~12 € / an
-> *   Stockage Backup : ~1 €
->
-> **Total : ~10-12 € / mois** pour une infrastructure professionnelle et robuste.
+> [!NOTE]
+> **En résumé pour le Jury**
+> *   Projet entièrement conteneurisé 🐳.
+> *   Accessible via une URL publique sécurisée 🔒.
+> *   Architecture propre séparant le front, le back et la data.
+> *   Prêt pour une "mise en production" réelle.
