@@ -60,6 +60,11 @@ export default function NewsList({ query }: Props) {
     load(query, page, categoryFilter, limit);
   }, [query, page, categoryFilter, limit]);
 
+  // Reset page to 1 when search query changes
+  useEffect(() => {
+    setPage(1);
+  }, [query]);
+
   function goToPage(p: number) {
     if (p < 1 || p > totalPages) return;
     setPage(p);

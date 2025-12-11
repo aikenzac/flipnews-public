@@ -101,7 +101,14 @@ export default function Navbar({
         <nav className="navbar">
             <div className="navbar-container">
                 {/* Left: Brand */}
-                <div className="navbar-brand">FlipNews</div>
+                <div className="navbar-brand" style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                    FlipNews
+                    <svg width="24" height="24" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <rect width="32" height="32" rx="4" fill="#FF0000" />
+                        <rect x="13" y="6" width="6" height="20" fill="white" />
+                        <rect x="6" y="13" width="20" height="6" fill="white" />
+                    </svg>
+                </div>
 
                 {/* Center: Navigation */}
                 <div className="navbar-menu">
